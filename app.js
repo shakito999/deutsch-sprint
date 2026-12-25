@@ -29,14 +29,15 @@ const ICON = {
   send: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   minus: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>',
   plus: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg>',
+  story: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20"/></svg>',
   test: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M12 6h8M12 13h8M12 20h5"/></svg>'
 };
-ICON.speak = ICON.mic; ICON.review = ICON.again; ICON.free = ICON.talk;
+ICON.speak = ICON.mic; ICON.review = ICON.again; ICON.free = ICON.talk; ICON.read = ICON.story; ICON.tr = ICON.write;
 
 /* ---------- saved progress ---------- */
 const blank = () => ({ settings: { t: 0, min: 45, plan: '' }, done: {}, cards: {}, later: {}, days: {}, fixes: {} });
 let S = blank(); try { S = { ...blank(), ...JSON.parse(localStorage.ds || '{}') }; } catch { }
-let rev = +localStorage.dsRev || 0, dirty = localStorage.dsDirty === '1', INDEX = [], lessons = {};
+let rev = +localStorage.dsRev || 0, dirty = localStorage.dsDirty === '1', INDEX = [], STORY = [], lessons = {};
 const dev = localStorage.dsDev ||= Math.random().toString(36).slice(2, 8);
 const stamp = o => ({ ...o, t: Date.now() });
 function save() { localStorage.ds = JSON.stringify(S); dirty = true; localStorage.dsDirty = '1'; clearTimeout(save.t); save.t = setTimeout(sync, 4000); }
@@ -108,14 +109,20 @@ const ready = () => INDEX.filter(x => x.ready);
 const current = () => (ready().find(x => !complete(x.id)) || ready().at(-1)).id;
 const due = () => Object.entries(S.cards).filter(([, c]) => c.due <= Date.now()).sort((a, b) => a[1].due - b[1].due).map(([k]) => k);
 const waiting = () => Object.entries(S.later).filter(([, v]) => v.open).map(([k]) => k);
+/* stories: story k belongs after lesson 2k; its steps live beside the lesson steps as s1.read, s1.words, s1.tr */
+const TALE = x => [['read', 'Read the story', Math.max(3, Math.round(x.n / 45))], ['words', 'Learn the new words', Math.max(2, Math.round(x.w * .6))], ['tr', 'Translate it', Math.max(4, Math.round(x.n / 18))]];
+const tale = l => STORY.find(x => x.id === l);
+function storyTask(x) { const st = x && TALE(x).find(([s]) => !S.done[key(x.id, s)]); return st && { type: 'story', l: x.id, s: st[0], title: st[1], min: st[2], sub: x.title_de }; }
 function next() {
   const d = due(), n = low() ? 8 : 20;
   if (d.length >= 6 && next.last !== 'review') return { type: 'review', title: 'Bring back old words', min: Math.max(2, Math.round(Math.min(d.length, n) * .25)), sub: `${Math.min(d.length, n)} cards` };
   const lv = !low() && LEVELS.find(v => levelDone(v) && !S.done[`${v}.check`]); if (lv) return checkTask(lv);
   const l = INDEX[current() - 1]; const st = STEPS.find(([s]) => !handled(l.id, s));
+  if (!low() && (!st || !STEPS.some(([s]) => handled(l.id, s)))) { const t = storyTask(STORY.find(x => x.after === (st ? l.id - 1 : l.id))); if (t) return t; }
   if (st) return { type: 'step', l: l.id, s: st[0], title: st[1], min: st[2], sub: `Lesson ${l.id}: ${l.title_de}` };
   const w = waiting(); if (w.length) return laterTask(w[0]);
   if (d.length) return { type: 'review', title: 'Bring back old words', min: 2, sub: `${Math.min(d.length, n)} cards` };
+  const t = STORY.map(storyTask).find(Boolean); if (t) return t;
   return { type: 'free', title: 'Talk about anything', min: 10, sub: 'All ready lessons are done' };
 }
 const LEVELS = ['A1', 'A2', 'B1', 'B2'], levelDone = v => INDEX.filter(x => x.level === v).every(x => x.ready && complete(x.id));
@@ -126,7 +133,7 @@ const laterTask = k => { const [l, s] = k.split('.'), st = STEPS.find(x => x[0] 
 let run = 0, up = '';
 const alive = r => r === run, root = document.documentElement;
 const UE = (c = '') => `<svg class="ue ${c}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="21" cy="14" r="6"/><circle cx="43" cy="14" r="6"/><path d="M15 31v4a17 17 0 0034 0v-4"/></svg>`;
-const TABS = [['home', 'today', 'Today'], ['path', 'path', 'My path'], ['practice', 'talk', 'Practice'], ['set', 'set', 'Settings']];
+const TABS = [['home', 'today', 'Today'], ['path', 'path', 'My path'], ['stories', 'story', 'Stories'], ['practice', 'talk', 'Practice'], ['set', 'set', 'Settings']];
 /* o: [done, all] for a progress bar, or { p, back, tab, cls, first } */
 function screen(body, foot = '', o = null) {
   if (Date.now() - toast.at > 500) $('#toast').classList.remove('on'); // an old hint must not cover the next screen
@@ -149,13 +156,13 @@ const wait = (t, p) => screen(`<div class="wait">${UE()}<p>${t}</p><div class="d
 const B = (act, label, cls = '') => `<button class="btn ${cls}" data-act="${act}">${label}</button>`;
 const P = (id, rate = 1, xl = '') => `<button class="play ${xl}" data-play="${id}" data-rate="${rate}" aria-label="Play${rate < 1 ? ' slowly' : ''}">${ICON.play}</button>`;
 const item = (act, lead, title, sub, end = '', cls = '', off = '') => `<button class="item ${cls}" data-act="${act}" ${off}>${lead}<span><b>${title}</b><span class="soft">${sub}</span></span>${end}</button>`;
-const tile = i => `<span class="th">${ICON[i]}</span>`, cover = l => INDEX[l - 1]?.pic ? `img/${INDEX[l - 1].pic}` : '', thumb = l => cover(l) ? `<img class="th" src="${cover(l)}" alt="" loading="lazy">` : tile('listen');
+const tile = i => `<span class="th">${ICON[i]}</span>`, cover = l => { const x = tale(l) || INDEX[l - 1]; return x?.pic ? `img/${x.pic}` : ''; }, thumb = l => cover(l) ? `<img class="th" src="${cover(l)}" alt="" loading="lazy">` : tile('listen');
 const LINE = (x, cls = '') => `<div class="line ${cls}">${P(x.a)}<span class="de" lang="de">${esc(x.de)}</span>${x.en ? `<span class="en">${esc(x.en)}</span>` : ''}</div>`;
 const VD = (ok, t) => `<div class="vd">${ok ? ICON.check : ICON.again}<span>${t || (ok ? 'Right' : 'Not yet')}</span></div>`;
 const GAPPED = t => esc(t).replace('___', '<span class="gap">&nbsp;</span>');
 let resolver = null;
 const press = () => new Promise(r => resolver = r); // resolves with the pressed data-act
-const NAV = { home: () => home(), path: () => path(), practice: () => practice(), ear: () => ear(), fixes: () => fixes(), set: () => settings() };
+const NAV = { home: () => home(), path: () => path(), stories: () => stories(), practice: () => practice(), ear: () => ear(), fixes: () => fixes(), set: () => settings() };
 function leave() { audio.el.pause(); window.speechSynthesis?.cancel(); if (rec) rec.stop(); resolver = null; if (working) { working = false; save(); } }
 /* the phone's back button returns to Today instead of closing the app */
 const deep = () => { if (!history.state) history.pushState({ in: 1 }, ''); };
@@ -163,6 +170,7 @@ addEventListener('popstate', () => { if (!INDEX.length || !(S.settings.t > 1) ||
 app.addEventListener('click', e => {
   const p = e.target.closest('[data-play]'); if (p) { play(p.dataset.play, +p.dataset.rate); return; }
   const k = e.target.closest('[data-char]'); if (k) { const i = $('#in'); i.setRangeText(k.dataset.char, i.selectionStart, i.selectionEnd, 'end'); i.focus(); return; }
+  const w = e.target.closest('[data-w]'); if (w) { mean(w); return; }
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
   if (NAV[a]) { leave(); if (a === 'home' && history.state) return history.back(); if (a !== 'home') deep(); return NAV[a](); }
   if (resolver) { const r = resolver; resolver = null; r(a); }
@@ -182,7 +190,7 @@ const face = w => w.pic ? `<img class="pic" src="img/${w.pic}" alt="">` : `<div 
 /* ---------- cards ---------- */
 const GAP = [10 / 1440, 1, 3, 7, 16, 35, 80];
 function grade(k, ok) { const c = S.cards[k] || { b: 0 }; const b = ok ? Math.min(c.b + 1, GAP.length - 1) : 0; S.cards[k] = stamp({ b, due: Date.now() + GAP[b] * 864e5 * (b > 1 ? .9 + Math.random() * .2 : 1), miss: (c.miss || 0) + (ok ? 0 : 1) }); save(); }
-async function cardOf(k) { if (k.startsWith('x:')) { const f = S.fixes[k.slice(2)]; return f && { fix: f, de: f.right }; } const [l, i] = k.slice(2).split('.'); return (await lesson(+l)).words[i]; }
+async function cardOf(k) { if (k.startsWith('x:')) { const f = S.fixes[k.slice(2)]; return f && { fix: f, de: f.right }; } const [l, i] = k.slice(2).split('.'); return (await lesson(+l || l)).words[i]; }
 async function askCard(k, r, p) { // returns true if known
   const w = await cardOf(k); if (!w || !alive(r)) return true;
   screen(w.fix ? `<h2>Repair this sentence</h2><p class="big" lang="de">${esc(w.fix.wrong)}</p>${INPUT('Write it correctly')}`
@@ -297,8 +305,48 @@ const T = {
     if (!alive(r)) return; if (!j) { screen(`<h1>Your text is written</h1><p>The AI did not answer, so compare with the example.</p><h2>Yours</h2><div class="box"><p>${esc(t)}</p></div><h2>Example</h2><div class="box ok"><p>${esc(L.write.model)}</p></div>`, B('go', 'Done', 'go'), [2, 2]); await press(); return alive(r); }
     addFixes(j.fixes); screen(feedback(j), B('go', 'Done', 'go'), [2, 2]); await press(); return alive(r);
   },
-  async talk(L, r) { return talk(r, L.speak.roleplay, L); }
+  async talk(L, r) { return talk(r, L.speak.roleplay, L); },
+  async read(L, r) {
+    const x = tale(L.id), n = L.questions.length + 2, all = L.paras.flat();
+    screen(`${picture(L)}<h1 lang="de">${esc(L.title_de)}</h1><p>${esc(L.intro)}</p><p class="soft">${x.n} words, from ${esc(L.source)}. You don't need to know every word. Tap any word to see what it means.</p>${L.tip ? `<div class="box"><p>${esc(L.tip)}</p></div>` : ''}`, B('go', 'Start reading', 'go') + (S.done[key(L.id, 'read')] ? '' : B('skip', 'Not now')), [0, n]);
+    if (await press() === 'skip') { if (alive(r)) skipTale(L.id); return; } if (!alive(r)) return;
+    let on = false, at = 0;
+    const btn = () => { const b = app.querySelector('[data-act=hear]'); if (b) b.innerHTML = on ? `${ICON.stop} Stop` : `${ICON.play} ${at ? 'Listen on' : 'Listen'}`; };
+    const hear = async () => { on = true; btn(); $('#mean').innerHTML = ''; app.querySelector('.w.on')?.classList.remove('on'); const my = hear.n = (hear.n || 0) + 1; while (on && hear.n === my && at < all.length) { const e = app.querySelector(`[data-s="${at}"]`); if (!e) return; app.querySelectorAll('.st.on').forEach(y => y.classList.remove('on')); e.classList.add('on'); e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); await play(all[at].a, .95); if (!alive(r) || !on || hear.n !== my) return; at++; await new Promise(y => setTimeout(y, 220)); } if (hear.n !== my) return; on = false; at = 0; app.querySelectorAll('.st.on').forEach(y => y.classList.remove('on')); btn(); };
+    screen(`<h1 lang="de">${esc(L.title_de)}</h1>${PAGE(L.paras)}`, `<div class="foot duo"><div id="mean" class="mean" aria-live="polite"></div>${B('hear', '', '')}${B('go', "I've read it", 'go')}</div>`, [1, n]); btn(); mean.L = L; mean.full = true;
+    for (; ;) { const a = await press(); if (!alive(r)) return; if (a === 'go') break; if (a === 'hear') { if (on) { on = false; audio.el.pause(); btn(); } else hear(); } if (a === 'sen') { on = false; btn(); play(all[mean.s].a, .85); } if (a === 'eng') { $('#mean .soft').textContent = all[mean.s].en; $('#mean [data-act=eng]').remove(); } }
+    on = false; audio.el.pause(); let i = 2;
+    for (const q of L.questions) {
+      const o = shuffle(q.a), good = o.indexOf(q.a[0]), de = L.level[0] === 'B' ? 'lang="de"' : '', show = got => screen(`<p class="soft">What happened in the story?</p><p class="big" ${de}>${esc(q.q)}</p><div class="opts" ${de}>${o.map((t, k) => `<button class="opt ${got === undefined ? '' : k === good ? 'ok' : k === got ? 'no' : 'dim'}" data-act="o${k}" ${got === undefined ? '' : 'disabled'}><span>${esc(t)}</span>${got === undefined ? '' : k === good ? ICON.check : k === got ? ICON.x : ''}</button>`).join('')}</div>`, got === undefined ? '' : B('go', 'Continue', 'go'), [got === undefined ? i - 1 : i, n]);
+      show(); const a = await press(); if (!alive(r)) return; show(+a.slice(1)); await press(); if (!alive(r)) return; i++;
+    }
+    return true;
+  },
+  async tr(L, r) {
+    const n = L.paras.length, kn = key(L.id, 'place'); let i = Math.min(S.done[kn]?.n || 0, n - 1);
+    screen(`${picture(L)}<h1>Translate it</h1><p>${n} short parts, one at a time. Write what it means in English, not word for word. You can stop after any part and your place is kept.</p>${i ? `<p class="soft">You are at part ${i + 1}.</p>` : ''}`, B('go', i ? 'Carry on' : 'Start', 'go') + (S.done[key(L.id, 'tr')] ? '' : B('skip', "Skip it for this story")), [i, n]);
+    if (await press() === 'skip') { if (alive(r)) { S.done[key(L.id, 'tr')] = stamp({ skip: 1 }); save(); toast('You can still find it under Stories.'); home(); } return; } if (!alive(r)) return;
+    for (; i < n; i++) {
+      const p = L.paras[i], de = p.map(x => x.de).join(' '), en = p.map(x => x.en).join(' ');
+      screen(`<p class="soft">Part ${i + 1} of ${n}. Tap a word if you need it.</p>${PAGE([p])}<textarea id="in" class="tr" lang="en" aria-label="Your translation" placeholder="In English"></textarea>`, `<div class="foot"><div id="mean" class="mean" aria-live="polite"></div>${B('go', 'Check', 'go')}</div>`, [i, n]); mean.L = L; mean.full = false; if (fine) focusIn();
+      await press(); if (!alive(r)) return; const t = $('#in').value.trim(); let j = null;
+      if (t) { wait('Reading your translation', [i, n]); try { j = await ask(`You check how well a ${L.level} German learner understood a text. They translate German into English; Bulgarian or Turkish is fine too. Judge only the meaning. Ignore spelling, style, tense choice and small words. Reply with JSON only: {"verdict":"right"|"mostly"|"not yet","note":"one short, kind, specific English sentence","missed":[{"de":"German word or phrase from the text","en":"what it means here"}]} with at most 3 items in missed, only for things they left out or misunderstood.`, `German: ${de}\nMeaning: ${en}\nLearner wrote: ${t}`); } catch { } if (!alive(r)) return; }
+      const ok = j && j.verdict !== 'not yet', miss = (j?.missed || []).filter(x => x?.de && x?.en).slice(0, 3);
+      screen(`${t ? j ? `<div class="box ${ok ? 'ok' : 'no'}">${VD(ok, { right: 'You understood it', mostly: 'Mostly right' }[j.verdict] || 'Not yet')}<p>${esc(j.note)}</p>${miss.map(x => `<p><b lang="de">${esc(x.de)}</b> ${esc(x.en)}</p>`).join('')}</div>` : '<div class="box"><p>The AI did not answer. Compare it yourself below.</p></div>' : ''}${t ? `<h2>Yours</h2><p>${esc(t)}</p>` : ''}<h2>${t ? 'One good translation' : 'This is what it means'}</h2>${p.map(x => LINE(x)).join('')}`, B('go', i + 1 < n ? 'Next part' : 'Finish', 'go') + (i + 1 < n ? B('stop', 'Stop here, keep my place', 'quiet') : ''), [i + 1, n]);
+      const a = await press(); if (!alive(r)) return; S.done[kn] = stamp({ n: i + 1 < n ? i + 1 : 0 }); save(); if (a === 'stop') { toast('Your place is kept.'); return history.state ? history.back() : home(); }
+    }
+    return true;
+  }
 };
+/* ---------- story text ---------- */
+const PAGE = paras => { let s = 0; return `<div class="page" lang="de">${paras.map(p => `<p>${p.map(x => `<span class="st" data-s="${s++}">${x.de.split(/([A-Za-zÄÖÜäöüßéà]+)/).map((w, k) => k % 2 ? `<span class="w" data-w="${esc(w)}">${w}</span>` : esc(w)).join('')}</span>`).join(' ')}</p>`).join('')}</div>`; };
+let COMMON = {}; const PRE_ = /^(ab|an|auf|aus|bei|ein|fest|heim|her|hin|los|mit|nach|nieder|um|vor|weg|weiter|zu|zurück|zusammen|kaputt|hinaus|hinein|heraus|herein|herunter|hinunter|vorbei|fort|herum|hervor|empor)$/;
+/* the end of a separable verb ("wacht ... auf") shows the meaning of the whole verb */
+function meaning(w, el) { const G = mean.L.gloss, g = x => G[x.toLowerCase()] ?? COMMON[x.toLowerCase()], l = w.toLowerCase();
+  if (PRE_.test(l)) for (const o of el.closest('.st').querySelectorAll('.w')) { const m = g(o.dataset.w); if (o !== el && m && new RegExp(`\\((sich )?${l}[a-zäöüß]{3,}\\)`).test(m)) return m; }
+  return g(w) || 'no entry for this word'; }
+function mean(el) { app.querySelectorAll('.w.on').forEach(x => x.classList.remove('on')); el.classList.add('on'); mean.s = +el.closest('.st').dataset.s; $('#mean').innerHTML = `<p><b lang="de">${esc(el.dataset.w)}</b> ${esc(meaning(el.dataset.w, el))}</p>${mean.full ? `<p class="soft"></p><div class="row"><button class="btn sm" data-act="sen">${ICON.play} Sentence</button><button class="btn sm" data-act="eng">In English</button></div>` : ''}`; requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest' })); }
+function skipTale(l) { S.done[key(l, 'read')] = S.done[key(l, 'words')] = S.done[key(l, 'tr')] = stamp({ skip: 1 }); save(); toast('It stays under Stories.'); if (history.state) history.back(); else home(); }
 const FIX = f => `<div class="box"><p><s>${esc(f.wrong)}</s></p><p><b>${esc(f.right)}</b></p><p class="soft">${esc(f.why)}</p></div>`;
 const feedback = j => `<h1>Your feedback</h1><div class="box ok">${VD(1, 'Done well')}<p>${esc(j.good)}</p></div>${j.corrected ? `<h2>Your text, corrected</h2><p class="big" lang="de">${esc(j.corrected)}</p>` : ''}${j.fixes?.length ? `<h2>Worth fixing</h2>${j.fixes.map(FIX).join('')}<p class="soft">These come back in your reviews until they stick.</p>` : '<p class="soft">Nothing to repair.</p>'}`;
 
@@ -361,7 +409,7 @@ async function external(r, role) {
   const text = `You are my German conversation partner and coach. Use voice if I do.
 
 ABOUT ME
-Level: ${level()} (lesson ${cur} of ${INDEX.length} in my A0 to B2 course). ${S.settings.about || ''}
+Level: ${level()} (lesson ${cur} of ${INDEX.length} in my course). ${S.settings.about || ''}
 Topics I have covered: ${INDEX.slice(0, cur).map(x => x.title_en).join('; ')}.
 Words I know: ${await known(200)}.
 Words I keep forgetting (use them often): ${weak.join(', ') || 'none yet'}.
@@ -391,8 +439,8 @@ Start now with your first line.`;
 const kept = new Set();
 async function keep(n) {
   if (!navigator.serviceWorker?.controller || navigator.connection?.saveData) return;
-  for (const i of [n, n + 1]) {
-    if (kept.has(i) || !INDEX[i - 1]?.ready || !navigator.onLine) continue; kept.add(i);
+  for (const i of tale(n) ? [n] : [n, n + 1]) {
+    if (kept.has(i) || !(tale(i) || INDEX[i - 1]?.ready) || !navigator.onLine) continue; kept.add(i);
     try { const t = JSON.stringify(await lesson(i)); for (const u of new Set([...[...t.matchAll(/"([0-9a-f]{14})"/g)].map(m => `a/${m[1]}.mp3`), ...[...t.matchAll(/"([0-9a-f]{10}[.]webp)"/g)].map(m => `img/${m[1]}`)])) await fetch(u); } catch { kept.delete(i); }
   }
 }
@@ -416,8 +464,8 @@ async function start(t) {
 const go = () => start(next());
 async function between(t) {
   const r = run, m = minutes(), tg = target(), n = next(), rest = sinceBreak > 1500, goal = m >= tg; if (rest) sinceBreak = 0;
-  const lesDone = t.type === 'step' && complete(t.l) && STEPS.at(-1)[0] === t.s, can = lesDone ? INDEX[t.l - 1].title_en : '';
-  screen(`<div class="ctr">${UE(lesDone || goal ? 'hop' : 'sm')}<h1>${lesDone ? `Lesson ${t.l} is done` : goal && !between[day()] ? "That's today's goal" : 'Step done'}</h1>${lesDone ? `<p>${esc(can)}</p>` : ''}<div class="ring" style="--p:${Math.min(100, m / tg * 100)}"><span class="num">${m}</span><span class="soft">of ${tg} min</span></div>${goal ? '<p>You can stop here with a clear conscience, or carry on if it feels good.</p>' : ''}</div>${rest ? '<div class="box"><p><b>Stand up for three minutes.</b> Drink some water and look out of a window. Your memory keeps working while you rest.</p></div>' : ''}`, B('go', `Next: ${esc(n.title)}, ${n.min} min`, 'go') + B('home', 'Stop here', 'quiet'), { cls: 'mid' });
+  const x = t.type === 'story' && tale(t.l), lesDone = x ? t.s === 'tr' : t.type === 'step' && complete(t.l) && STEPS.at(-1)[0] === t.s, can = x ? `You worked through all ${x.n} German words of it.` : lesDone ? INDEX[t.l - 1].title_en : '';
+  screen(`<div class="ctr">${UE(lesDone || goal ? 'hop' : 'sm')}<h1>${lesDone ? x ? esc(x.title_de) : `Lesson ${t.l} is done` : goal && !between[day()] ? "That's today's goal" : 'Step done'}</h1>${lesDone ? `<p>${esc(can)}</p>` : ''}<div class="ring" style="--p:${Math.min(100, m / tg * 100)}"><span class="num">${m}</span><span class="soft">of ${tg} min</span></div>${goal ? '<p>You can stop here with a clear conscience, or carry on if it feels good.</p>' : ''}</div>${rest ? '<div class="box"><p><b>Stand up for three minutes.</b> Drink some water and look out of a window. Your memory keeps working while you rest.</p></div>' : ''}`, B('go', `Next: ${esc(n.title)}, ${n.min} min`, 'go') + B('home', 'Stop here', 'quiet'), { cls: 'mid' });
   if (goal) between[day()] = 1; working = false; if (await press() === 'go' && alive(r)) start(n);
 }
 
@@ -453,13 +501,22 @@ async function path() {
   const r = ++run, c = current(), full = l => STEPS.every(([s]) => S.done[key(l, s)]), of = v => INDEX.filter(x => x.level === v), cl = INDEX[c - 1].level;
   const row = x => item(`l${x.id}`, thumb(x.id), `${x.id}. ${esc(x.title_de)}`, `${esc(x.title_en)}${x.ready ? '' : ' (coming)'}`, full(x.id) ? TICK : '', x.id === c ? 'now' : '', x.ready ? '' : 'disabled');
   const test = v => { const t = S.done[`${v}.check`]; return of(v).every(x => x.ready) ? item(`c${v}`, tile('test'), `${v} check`, t?.n ? `Last time: ${t.got} of ${t.n}` : 'See what sticks, 8 minutes', t?.n ? TICK : '') : ''; };
-  screen(`<h1>My path</h1><p class="soft">76 lessons from zero to B2. You are at lesson ${c}.</p><div class="lv">${LEVELS.map(v => `<button data-jump="${v}" class="${v === cl ? 'on' : ''}">${v}</button>`).join('')}</div>${LEVELS.map(v => `<div class="lh" id="${v}"><h2>${v}</h2><span class="soft">${of(v).filter(x => full(x.id)).length} of ${of(v).length} done</span></div>${of(v).map(row).join('')}${test(v)}`).join('')}`, '', { tab: 'path' });
+  screen(`<h1>My path</h1><p class="soft">76 lessons, and a story after every second one. You are at lesson ${c}.</p><div class="lv">${LEVELS.map(v => `<button data-jump="${v}" class="${v === cl ? 'on' : ''}">${v}</button>`).join('')}</div>${LEVELS.map(v => `<div class="lh" id="${v}"><h2>${v}</h2><span class="soft">${of(v).filter(x => full(x.id)).length} of ${of(v).length} done</span></div>${of(v).map(row).join('')}${test(v)}`).join('')}`, '', { tab: 'path' });
   const body = $('.body'), lv = [...app.querySelectorAll('[data-jump]')]; lv.forEach(b => b.onclick = () => $('#' + b.dataset.jump).scrollIntoView({ behavior: 'smooth' }));
   body.onscroll = () => { if (!body.isConnected) return; const y = body.getBoundingClientRect().top + 100, v = LEVELS.filter(v => $('#' + v).getBoundingClientRect().top <= y).at(-1) || 'A1'; lv.forEach(b => b.classList.toggle('on', b.dataset.jump === v)); };
   if (c > 3) app.querySelector('.item.now')?.scrollIntoView({ block: 'center' });
   const a = await press(); if (!alive(r)) return; if (a[0] === 'c') return start(checkTask(a.slice(1))); const l = +a.slice(1), x = INDEX[l - 1];
   screen(`${picture(x)}<h1 lang="de">${esc(x.title_de)}</h1><p>${esc(x.title_en)}</p>${STEPS.map(([s, t, m]) => item(s, tile(s), t, `${m} min`, S.done[key(l, s)] ? TICK : '')).join('')}${l > c ? '<p class="soft">You can jump ahead. Your normal path stays where it is.</p>' : ''}`, '', { back: 'path' });
   const s = await press(); if (!alive(r)) return; const st = STEPS.find(x => x[0] === s); start({ type: 'step', l, s, title: st[1], min: st[2] });
+}
+async function stories() {
+  const r = ++run, read = x => { const d = S.done[key(x.id, 'read')]; return d && !d.skip; }, nx = STORY.find(x => !read(x)), c = current();
+  const row = x => item(x.id, thumb(x.id), esc(x.title_de), `${esc(x.title_en)}, ${x.n} words`, read(x) ? TICK : '', x === nx ? 'now' : '');
+  screen(`<h1>Stories</h1><p class="soft">Children's stories, short at first and a full page later. Any of them is open, but the first ones are the easiest.</p>${LEVELS.map(v => { const g = STORY.filter(x => x.level === v); return g.length ? `<div class="lh"><h2>${v}</h2><span class="soft">${g.filter(read).length} of ${g.length} read</span></div>${g.map(row).join('')}` : ''; }).join('')}`, '', { tab: 'stories' });
+  if (nx && nx !== STORY[0]) app.querySelector('.item.now')?.scrollIntoView({ block: 'nearest' });
+  const l = await press(); if (!alive(r)) return; const x = tale(l), ds = s => { const d = S.done[key(l, s)]; return d && !d.skip ? TICK : ''; };
+  screen(`${picture(x)}<h1 lang="de">${esc(x.title_de)}</h1><p>${esc(x.title_en)}</p>${TALE(x).map(([s, t, m]) => item(s, tile(s), t, `${m} min`, ds(s))).join('')}${x.after > c ? `<p class="soft">Easier after lesson ${x.after}, but you can try it now.</p>` : ''}`, '', { back: 'stories' });
+  const s = await press(); if (!alive(r)) return; const st = TALE(x).find(y => y[0] === s); start({ type: 'story', l, s, title: st[1], min: st[2], sub: x.title_de });
 }
 async function ear() {
   const r = ++run, ids = ready().map(x => x.id).filter(i => S.done[key(i, 'listen')]); if (!ids.length) { screen(`<div class="ctr">${UE()}<h1>Listen while walking</h1><p>Finish your first listening step. Its scene then plays here, hands free.</p></div>`, '', { back: 'practice', cls: 'mid' }); return; }
@@ -475,8 +532,8 @@ async function ear() {
 function fixes() { ++run; const f = Object.values(S.fixes).sort((a, b) => b.t - a.t); screen(f.length ? `<h1>My mistakes</h1><p class="soft">They come back in your reviews until they stick.</p>${f.slice(0, 60).map(FIX).join('')}` : `<div class="ctr">${UE()}<h1>No mistakes yet</h1><p>Mistakes from your writing and conversations are collected here and come back in reviews.</p></div>`, '', { back: 'practice', cls: f.length ? '' : 'mid' }); }
 
 /* ---------- settings and first start ---------- */
-const estimate = m => { const h = 76 * 1.35 * 60 / m; return h < 14 ? `${Math.round(h)} days` : `${Math.round(h / 7)} weeks`; };
-const info = m => `About ${estimate(m)} to work through all 76 lessons.`, PRE = [15, 30, 45, 60, 90, 120, 180, 240], hm = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`;
+const estimate = m => { const h = (76 * 1.35 * 60 + STORY.reduce((a, x) => a + TALE(x).reduce((b, y) => b + y[2], 0), 0)) / m; return h < 14 ? `${Math.round(h)} days` : `${Math.round(h / 7)} weeks`; };
+const info = m => `About ${estimate(m)} to work through all 76 lessons and the stories.`, PRE = [15, 30, 45, 60, 90, 120, 180, 240], hm = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`;
 const MINS = m => `<div class="mins"><button data-min="-1" aria-label="Less time">${ICON.minus}</button><output><span class="num">${m}</span>minutes a day</output><button data-min="1" aria-label="More time">${ICON.plus}</button></div><div class="chips">${PRE.map(x => `<button data-to="${x}" class="${x === m ? 'on' : ''}">${hm(x)}</button>`).join('')}</div><p id="info" class="soft">${info(m)}</p>`;
 function minsOn(f) {
   let m = +$('.mins .num').textContent;
@@ -502,13 +559,13 @@ async function setup() {
   S.settings = stamp({ ...S.settings, ...d }); save(); home();
 }
 async function login(msg = '') {
-  const r = ++run; screen(`${UE()}<h1>Deutsch Sprint</h1><p>German from zero to B2, one small step at a time.</p><label for="in">Your passcode</label><input id="in" type="password" autocomplete="current-password" enterkeyhint="go"><p class="soft">You only need it once on this device.</p>${msg ? `<div class="box no" role="alert"><p>${esc(msg)}</p></div>` : ''}`, B('go', 'Open', 'go'), { cls: 'mid' });
+  const r = ++run; screen(`${UE()}<h1>Deutsch Sprint</h1><p>German for life and work, one small step at a time.</p><label for="in">Your passcode</label><input id="in" type="password" autocomplete="current-password" enterkeyhint="go"><p class="soft">You only need it once on this device.</p>${msg ? `<div class="box no" role="alert"><p>${esc(msg)}</p></div>` : ''}`, B('go', 'Open', 'go'), { cls: 'mid' });
   for (; ;) { await press(); if (!alive(r)) return; const v = $('#in').value.trim(); if (v) { localStorage.dsPass = v; return boot(true); } toast('Type your passcode first'); }
 }
 async function boot(check) {
   const m = /[#&]k=([^&]+)/.exec(location.hash); if (m) { localStorage.dsPass = decodeURIComponent(m[1]); history.replaceState(null, '', location.pathname); check = true; }
   if (!localStorage.dsPass) return login();
-  try { INDEX = await fetch('data/index.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch { screen('<h1>No connection</h1><p>Open the app once with internet. After that, opened lessons also work offline.</p>', B('reload', 'Try again', 'go'), { cls: 'mid' }); await press(); return location.reload(); }
+  try { [INDEX, { STORY, COMMON }] = await Promise.all(['index', 'stories'].map(f => fetch(`data/${f}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }))); } catch { screen('<h1>No connection</h1><p>Open the app once with internet. After that, opened lessons also work offline.</p>', B('reload', 'Try again', 'go'), { cls: 'mid' }); await press(); return location.reload(); }
   try { if (check || !(S.settings.t > 1)) { wait('Opening'); await sync(); if (!sync.ok && !(S.settings.t > 1)) return login('The server did not answer. Check your internet and try again.'); } else sync().then(() => { if (!working && $('.post')) home(); }).catch(() => login('That passcode is no longer valid.')); }
   catch { delete localStorage.dsPass; return login('That passcode is not right. Check for typing mistakes.'); }
   S.settings.t > 1 ? home() : setup();
