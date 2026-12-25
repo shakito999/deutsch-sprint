@@ -85,12 +85,15 @@ const waiting = () => Object.entries(S.later).filter(([, v]) => v.open).map(([k]
 function next() {
   const d = due(), n = low() ? 8 : 20;
   if (d.length >= 6 && next.last !== 'review') return { type: 'review', title: 'Bring back old words', min: Math.max(2, Math.round(Math.min(d.length, n) * .25)), sub: `${Math.min(d.length, n)} cards` };
+  const lv = !low() && LEVELS.find(v => levelDone(v) && !S.done[`${v}.check`]); if (lv) return checkTask(lv);
   const l = INDEX[current() - 1]; const st = STEPS.find(([s]) => !handled(l.id, s));
   if (st) return { type: 'step', l: l.id, s: st[0], title: st[1], min: st[2], sub: `Lesson ${l.id}: ${l.title_de}` };
   const w = waiting(); if (w.length) return laterTask(w[0]);
   if (d.length) return { type: 'review', title: 'Bring back old words', min: 2, sub: `${Math.min(d.length, n)} cards` };
   return { type: 'free', title: 'Talk about anything', min: 10, sub: 'All ready lessons are done' };
 }
+const LEVELS = ['A1', 'A2', 'B1', 'B2'], levelDone = v => INDEX.filter(x => x.level === v).every(x => x.ready && complete(x.id));
+const checkTask = v => ({ type: 'check', v, title: `${v} check`, min: 8, sub: 'See what sticks and what to refresh' });
 const laterTask = k => { const [l, s] = k.split('.'), st = STEPS.find(x => x[0] === s); return { type: 'step', l: +l, s, title: st[1], min: st[2], sub: `From lesson ${l}: ${INDEX[l - 1].title_de}` }; };
 
 /* ---------- screen helpers ---------- */
@@ -229,6 +232,28 @@ const T = {
 };
 const feedback = j => `<h1>Your feedback</h1><div class="box ok"><p>${esc(j.good)}</p>${j.corrected ? `<p class="big">${esc(j.corrected)}</p>` : ''}</div>${(j.fixes || []).map(f => `<div class="box"><p><s>${esc(f.wrong)}</s><br><b>${esc(f.right)}</b></p><p class="soft">${esc(f.why)}</p></div>`).join('')}<p class="soft">${j.fixes?.length ? 'These come back in your reviews until they stick.' : 'Nothing to repair.'}</p>`;
 
+/* ---------- level check: 20 tasks from the lessons of one level ---------- */
+async function check(v, r) {
+  screen(`<h1>${v} check</h1><p>20 short tasks from your ${v} lessons. It is not an exam and nobody sees it. It only shows which lessons are worth another look.</p>`, B('skip', 'Not now') + B('go', 'Start', 'go')); const a = await press(); if (!alive(r)) return;
+  if (a === 'skip') { S.done[`${v}.check`] = stamp({ skip: 1 }); save(); toast(`You can find it under My path, after the ${v} lessons.`); home(); return; }
+  const Ls = []; for (const x of INDEX.filter(x => x.level === v && x.ready)) Ls.push(await lesson(x.id)); if (!alive(r)) return;
+  const pick = (f, n) => shuffle(Ls.flatMap(f)).slice(0, n), sum = { Words: [0, 0], Grammar: [0, 0], Sentences: [0, 0], Listening: [0, 0] }, weak = {};
+  const items = [...pick(L => L.words.map((w, i) => ({ k: 'Words', L, card: `w:${L.id}.${i}` })), 8), ...pick(L => L.gaps.map(g => ({ k: 'Grammar', L, a: g.a, top: `<p class="soft">${esc(g.en)}</p><p class="big">${esc(g.text).replace('___', '<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>')}</p>`, ph: 'Missing word', de: g.text.replace('___', g.answer), alts: [g.answer] })), 5),
+    ...pick(L => L.build.map(b => ({ k: 'Sentences', L, a: b.a, top: `<p class="soft">Say this in German</p><p class="big">${esc(b.en)}</p>`, de: b.de, alts: b.alts || [] })), 4), ...pick(L => L.dictation.map(d => ({ k: 'Listening', L, a: d.a, first: 1, top: `<h1>Write what you hear</h1><div class="row" style="justify-content:center;margin:1rem 0">${P(d.a, 1, 'xl')}</div>`, de: d.de, alts: [] })), 3)];
+  for (const [i, q] of items.entries()) {
+    const p = [i, items.length]; let ok;
+    if (q.card) { ok = await askCard(q.card, r, p); if (!alive(r)) return; grade(q.card, ok); }
+    else {
+      if (q.first) play(q.a); screen(q.top + INPUT(q.ph), B('go', 'Check', 'go'), p); $('#in').focus({ preventScroll: true }); await press(); if (!alive(r)) return; const t = $('#in').value; ok = same(t, q.de, ...q.alts); play(q.a);
+      screen(`<div class="box ${ok ? 'ok' : 'no'}"><p class="big">${ok || q.k === 'Grammar' ? esc(q.de) : diff(t, q.de)}</p><p>${ok ? 'Right.' : t ? `You wrote: ${esc(t)}` : 'Now you have seen it.'}</p></div>`, B('go', 'Continue', 'go'), [i + 1, items.length]); await press(); if (!alive(r)) return;
+    }
+    sum[q.k][1]++; if (ok) sum[q.k][0]++; else weak[q.L.id] = (weak[q.L.id] || 0) + 1;
+  }
+  const got = Object.values(sum).reduce((x, y) => x + y[0], 0), n = items.length, w = Object.entries(weak).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([l]) => INDEX[l - 1]);
+  S.done[`${v}.check`] = stamp({ got, n }); save();
+  screen(`<h1>${got} of ${n}</h1><p>${got >= n * .8 ? `${v} is solid. Go on with a good feeling.` : got >= n * .55 ? `You have most of ${v}. Going on is fine, the reviews will bring back the rest.` : `Parts of ${v} have faded. That is normal, and relearning goes much faster than learning.`}</p><div class="box">${Object.entries(sum).map(([k, [x, y]]) => `<p><b>${k}</b> ${x} of ${y}</p>`).join('')}</div>${w.length ? `<h2>Worth another look</h2>${w.map(x => `<div class="box"><p><b>Lesson ${x.id}: ${esc(x.title_de)}</b><br><span class="soft">${esc(x.title_en)}</span></p></div>`).join('')}<p class="soft">Open them under My path. The missed words are already in your reviews.</p>` : ''}`, B('go', 'Done', 'go')); await press(); return alive(r);
+}
+
 /* ---------- conversation ---------- */
 async function talk(r, role, L) {
   screen(`<h1>Have a conversation</h1><p>${L ? 'Use what you just learned. Short answers are fine, and English is allowed when you are stuck.' : 'Pick any topic. Short answers are fine.'}</p><button class="sign" data-act="here"><b>Talk here</b><span>Type or speak, with help</span></button><button class="sign lite" data-act="copy"><b>Talk in ChatGPT or Claude</b><span>Copies a prompt that knows your level</span></button><p style="margin-top:1.2rem"><button class="btn quiet" data-act="breathe">I feel nervous</button></p>`, '', [0, 1]);
@@ -302,6 +327,7 @@ async function start(t) {
     let ok;
     if (t.type === 'review') ok = await review(r);
     else if (t.type === 'free') ok = await talk(r, null, null);
+    else if (t.type === 'check') ok = await check(t.v, r);
     else {
       const k = key(t.l, t.s);
       if (ALOUD.includes(t.s) && S.settings.quiet && !S.done[k]) { S.later[k] = stamp({ open: true }); save(); return go(); }
@@ -337,8 +363,8 @@ function home() {
 }
 const back = B('home', 'Back', 'go');
 async function path() {
-  const r = ++run, c = current(); screen(`<h1>From zero to B2</h1>${['A1', 'A2', 'B1', 'B2'].map(v => `<h2>${v}</h2>${INDEX.filter(x => x.level === v).map(x => `<button class="les ${STEPS.every(([s]) => S.done[key(x.id, s)]) ? 'done' : ''}" data-act="l${x.id}" ${x.ready ? '' : 'disabled'}><i>${x.id}</i><span><b>${esc(x.title_de)}</b><br><span class="soft small">${esc(x.title_en)}${x.ready ? '' : ' (coming)'}</span></span></button>`).join('')}`).join('')}`, back);
-  const a = await press(); if (!alive(r)) return; const l = +a.slice(1);
+  const r = ++run, c = current(); screen(`<h1>From zero to B2</h1>${['A1', 'A2', 'B1', 'B2'].map(v => `<h2>${v}</h2>${INDEX.filter(x => x.level === v).map(x => `<button class="les ${STEPS.every(([s]) => S.done[key(x.id, s)]) ? 'done' : ''}" data-act="l${x.id}" ${x.ready ? '' : 'disabled'}><i>${x.id}</i><span><b>${esc(x.title_de)}</b><br><span class="soft small">${esc(x.title_en)}${x.ready ? '' : ' (coming)'}</span></span></button>`).join('')}${INDEX.filter(x => x.level === v).every(x => x.ready) ? `<button class="les ${S.done[`${v}.check`]?.got ? 'done' : ''}" data-act="c${v}"><i>?</i><span><b>${v} check</b><br><span class="soft small">${S.done[`${v}.check`]?.n ? `Last time: ${S.done[`${v}.check`].got} of ${S.done[`${v}.check`].n}` : 'See what sticks, 8 minutes'}</span></span></button>` : ''}`).join('')}`, back);
+  const a = await press(); if (!alive(r)) return; if (a[0] === 'c') return start(checkTask(a.slice(1))); const l = +a.slice(1);
   screen(`<h1>${esc(INDEX[l - 1].title_de)}</h1><p>${esc(INDEX[l - 1].title_en)}</p>${STEPS.map(([s, t, m]) => `<button class="les ${S.done[key(l, s)] ? 'done' : ''}" data-act="${s}"><b>${t}</b><span class="soft">${m} min</span></button>`).join('')}${l > c ? '<p class="soft">You can jump ahead. Your normal path stays where it is.</p>' : ''}`, back);
   const s = await press(); if (!alive(r)) return; const st = STEPS.find(x => x[0] === s); start({ type: 'step', l, s, title: st[1], min: st[2] });
 }
