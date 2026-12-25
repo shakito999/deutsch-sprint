@@ -2,4 +2,4 @@
 
 A small web app for learning German from A0 to B2 with short scenes, dictation, writing and spaced review. It has no trackers and no ads. Progress and AI feedback need a passcode.
 
-Picture credits are in `credits.html`. The typeface is Overpass (SIL Open Font License).
+Picture credits are in `credits.html`. The typefaces are Figtree and Bricolage Grotesque (SIL Open Font License).
