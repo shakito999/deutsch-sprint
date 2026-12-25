@@ -287,6 +287,15 @@ Start now with your first line.`;
 }
 
 /* ---------- going through steps ---------- */
+/* save the sound and pictures of this lesson and the next one for offline use */
+const kept = new Set();
+async function keep(n) {
+  if (!navigator.serviceWorker?.controller || navigator.connection?.saveData) return;
+  for (const i of [n, n + 1]) {
+    if (kept.has(i) || !INDEX[i - 1]?.ready || !navigator.onLine) continue; kept.add(i);
+    try { const t = JSON.stringify(await lesson(i)); for (const u of new Set([...[...t.matchAll(/"([0-9a-f]{14})"/g)].map(m => `a/${m[1]}.mp3`), ...[...t.matchAll(/"([0-9a-f]{10}[.]webp)"/g)].map(m => `img/${m[1]}`)])) await fetch(u); } catch { kept.delete(i); }
+  }
+}
 async function start(t) {
   const r = ++run; last = Date.now(); working = true;
   try {
@@ -296,7 +305,7 @@ async function start(t) {
     else {
       const k = key(t.l, t.s);
       if (ALOUD.includes(t.s) && S.settings.quiet && !S.done[k]) { S.later[k] = stamp({ open: true }); save(); return go(); }
-      const L = await lesson(t.l); if (!alive(r)) return;
+      const L = await lesson(t.l); if (!alive(r)) return; keep(t.l);
       if (ALOUD.includes(t.s)) { screen(`<h1>${esc(t.title)}</h1><p>${esc(L.speak.prompt)}</p><p class="soft">About ${t.min} minutes. You need a place where you can talk.</p>`, B('later', "I can't talk here, do it later") + B('go', 'Start', 'go'), [0, 1]); const a = await press(); if (!alive(r)) return; if (a === 'later') { S.later[k] = stamp({ open: true }); save(); toast('Saved. It will be waiting for you.'); return home(); } }
       ok = await T[t.s](L, r); if (ok && alive(r)) { S.done[k] = stamp({}); if (S.later[k]) S.later[k] = stamp({ open: false }); next.last = 'step'; }
     }
