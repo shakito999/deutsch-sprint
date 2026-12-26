@@ -2,6 +2,7 @@
 // What is on the screens comes from data/tN.json (content/teach), so the next lesson of this kind needs no new code.
 import { S, artOf, audio, bare, esc, meet, play, save, shuffle, sleep, stamp } from './core.js';
 import { alive, app, B, CH, DE, gender, LINE, P, press, screen, TELL } from './ui.js';
+import { ICON } from './icons.js';
 import { dragGaps, drags, pairs, session, VOICE } from './engine.js';
 
 /* the word with its ending in colour: the ending is what the rule is about */
@@ -15,9 +16,10 @@ const lit = (x, l) => { const i = x.de.lastIndexOf(l); return `<span class="w" l
 const duo = u => `<div class="box vs">${u.words.map(x => `<div class="kw"><i lang="de" class="l${x.l.length}${x.l === u.l ? ' on' : ''}">${esc(x.l)}</i>${P(x.a, 1, '', x.s)}<p><b>${lit(x, x.l)}</b><small>${esc(x.en)}</small></p></div>`).join('')}</div>`;
 const letters = l => `<div class="threes snd3">${l.map(u => { const x = u.words.find(y => y.l === u.l); return `<button data-play="${x.a}" data-rate="1" data-who="${x.s}"><b lang="de">${esc(u.l)}</b><span lang="de">${esc(x.de)}</span></button>`; }).join('')}</div>`;
 /* names of letters: tiles that say themselves, with the sound in small */
-const tiles = (L, of, cls = '') => `<div class="names ${cls}"${of.length === 7 ? ' style="--n:4"' : ''}>${of.map(i => L.names[i]).map(x => `<button data-play="${x.a}" data-rate="1" data-who="${x.s}"><b lang="de">${esc(x.de)}</b><span>${esc(x.en)}</span></button>`).join('')}</div>`;
+const cols = (n, cls) => n === 7 ? 4 : n === 30 ? 5 : !cls && (n === 2 || n === 4) ? 2 : 0; // full rows, no lone tile
+const tiles = (L, of, cls = '') => `<div class="names ${cls}"${cols(of.length, cls) ? ` style="--n:${cols(of.length, cls)}"` : ''}>${of.map(i => L.names[i]).map(x => `<button data-play="${x.a}" data-rate="1" data-who="${x.s}"><b lang="de">${esc(x.de)}</b><span${x.en.length > 6 ? ' class="long"' : ''}>${esc(x.en)}</span></button>`).join('')}</div>`;
 /* everything the lesson taught, on one page */
-const sum = L => (L.names ? [0, 1].map(v => tiles(L, L.teach.filter(x => x.k === 'names' && !x.wide === !v).flatMap(x => x.of), v ? 'wide' : 'mini')).join('') : '') + (L.sounds ? letters(L.sounds) : '') + L.rules.map(u => kind(L, u)).join('') + (L.set ? row(L) : '') + L.words.filter((w, i) => !L.rules.some(u => u.words.includes(i)) && !artOf(w.de) && !L.set?.items.some(x => x.de === w.de)).map(w => LINE({ a: w.a, de: w.de, en: w.en, s: w.s })).join('') + (L.lines || []).filter(x => !x.once).map(x => LINE(x)).join('');
+const sum = L => (L.names ? [0, 1].map(v => tiles(L, !v && L.grid || L.teach.filter(x => x.k === 'names' && !x.wide === !v).flatMap(x => x.of), v ? 'wide' : 'mini')).join('') : '') + (L.sounds ? letters(L.sounds) : '') + L.rules.map(u => kind(L, u)).join('') + (L.set ? row(L) : '') + L.words.filter((w, i) => !L.rules.some(u => u.words.includes(i)) && !artOf(w.de) && !L.set?.items.some(x => x.de === w.de)).map(w => LINE({ a: w.a, de: w.de, en: w.en, s: w.s })).join('') + (L.lines || []).filter(x => !x.once).map(x => LINE(x)).join('');
 /* our own texts: *Tag* is a German word inside an English sentence, and an ending like -ung stays in one piece */
 export const rich = t => esc(t).replace(/(^|\s)(-[a-zäöü]+)/g, '$1<span class="nb">$2</span>').replace(/\*(.+?)\*/g, '<b lang="de">$1</b>');
 const paras = t => t.map(x => `<p>${rich(x)}</p>`).join('');
@@ -33,6 +35,7 @@ const SHOW = {
   word: (L, x) => { const w = L.words[x.w], u = L.rules.find(y => y.words.includes(x.w)); const g = artOf(w.de); return [`<div class="meet"><p class="rt ${g || ''}">${g ? `<span class="art ${g}" lang="de">${g}</span> ` : ''}${rich(u?.name || w.label)}</p><img class="pic" src="img/${w.pic}" alt=""><div class="row one">${P(w.a, 1, '', w.s)}<span class="big">${built(w)}</span></div><p class="en2">${esc(w.en)}${w.say ? `<small class="snd">${esc(w.say)}</small>` : ''}</p><p>${rich(w.tip)}</p></div>${TELL(w.s, LINE({ a: w.xa, de: w.ex_de, en: w.ex_en, s: w.s }))}`, [{ a: w.a, s: w.s }, { a: w.xa, s: w.s }]]; },
   sound: (L, x) => { const u = L.sounds[x.i]; return [`<h1>${rich(u.h)}</h1><div class="mouth"><img src="img/${u.pic}" alt=""><div>${paras(u.t)}</div></div>${duo(u)}`, u.words]; },
   names: (L, x) => [`<h1>${rich(x.h)}</h1>${paras(x.t)}${tiles(L, x.of, x.wide ? 'wide' : '')}`, x.of.map(i => L.names[i])],
+  spell: (L, x) => [`<h1>${rich(x.h)}</h1>${paras(x.t)}<input id="nm" type="text" maxlength="18" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name" placeholder="Your name"><div id="sp"></div>`, []],
   group: (L, x) => [`<h1>${rich(x.h)}</h1>${kind(L, L.rules[x.r])}<p>${rich(L.rules[x.r].short.replace(/^It (is|ends in) (.+), so it is (.+)\.$/, (_, v, y, z) => `${v === 'is' ? `Is it ${y}?` : `Does it end in ${y}?`} Then it is *${z}*.`))}</p>`, L.rules[x.r].words.map(i => L.words[i])],
   all: (L, x) => [`<h1>${rich(x.h)}</h1>${paras(x.t)}${sum(L)}`, []],
   set: (L, x) => [`<h1>${rich(x.h)}</h1>${paras(x.t)}${row(L, x.n)}`, L.set.items.slice(0, x.n)],
@@ -40,13 +43,24 @@ const SHOW = {
 };
 let turn = 0;
 /* the German of a screen is spoken by itself, one piece after the other */
-async function speak(r, list) { const my = ++turn; await sleep(350); for (const x of list) { if (!alive(r) || my !== turn) return; const b = app.querySelector(`[data-play="${x.a}"]`); b?.classList.add('now'); await play(x.a, 1, x.s); b?.classList.remove('now'); await sleep(450); } }
+async function speak(r, list, els) { const my = ++turn; await sleep(350); for (const [i, x] of list.entries()) { if (!alive(r) || my !== turn) return; const b = els ? els[i] : app.querySelector(`[data-play="${x.a}"]`); b?.classList.add('now'); await play(x.a, 1, x.s); b?.classList.remove('now'); await sleep(els ? 120 : 450); } }
 const hush = () => { turn++; audio.el.pause(); };
+/* your own name, letter by letter. It stays on this screen: nothing is saved or sent. A letter with a foreign mark is read as the plain one */
+function ownName(r, L) {
+  const inp = app.querySelector('#nm'), box = app.querySelector('#sp'); let l = [];
+  const hear = () => { hush(); speak(r, l, box.querySelectorAll('.names button')); }, at = c => { const u = c === 'ß' ? c : c.toUpperCase(), f = y => L.names.findIndex(z => z.de === y); return f(u) >= 0 ? f(u) : f(u.normalize('NFD')[0]); };
+  inp.oninput = () => {
+    hush(); const t = [...inp.value.normalize('NFC')].filter(c => /\p{L}/u.test(c)), of = t.map(at).filter(i => i >= 0); l = of.map(i => L.names[i]);
+    const other = [...new Set(t.filter(c => at(c) >= 0).map(c => [c === 'ß' ? c : c.toUpperCase(), L.names[at(c)].de]).filter(([a, b]) => a !== b).map(([a, b]) => `<b>${a}</b> is read as <b>${b}</b>`))].join(', '); // Å has no German name
+    box.innerHTML = (of.length < t.length ? '<p>Please use the letters A to Z.</p>' : '') + (other ? `<p>${other}.</p>` : '') + (l.length ? `${tiles(L, of, 'mini')}<button class="btn">${ICON.play} Hear my name spelled</button>` : ''); const b = box.querySelector('.btn'); if (b) b.onclick = hear;
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); inp.blur(); if (l.length) hear(); } }; // Enter reads the name, it does not leave the screen
+}
 
 export async function teach(r, L, u) {
   const kn = `${u.id}.place`, n = L.teach.length; let i = Math.min(S.done[kn]?.n || 0, n - 1), far = i;
   while (i < n) {
-    const x = L.teach[i], [html, heard] = SHOW[x.k](L, x); screen(html, B('go', i ? 'Go on' : 'Start', 'go') + (i ? B('prev', 'One back', 'quiet') : ''), { p: [i, n], cls: 'teach' }); speak(r, heard);
+    const x = L.teach[i], [html, heard] = SHOW[x.k](L, x); screen(html, B('go', i ? 'Go on' : 'Start', 'go') + (i ? B('prev', 'One back', 'quiet') : ''), { p: [i, n], cls: 'teach' }); speak(r, heard); if (x.k === 'spell') ownName(r, L);
     const a = await press(); hush(); if (!alive(r)) return;
     if (a === 'prev') { i--; continue; } if (x.k === 'word' && i >= far) meet(`w:${u.id}.${x.w}`, 1);
     i++; far = Math.max(far, i); S.done[kn] = stamp({ n: i < n ? i : 0 }); save();
@@ -61,6 +75,7 @@ const MAKE = {
   /* names of letters by ear: connect sound and letter, with the sound written small only when hint is set; or choose the one you hear */
   names: (L, x) => ({ t: 'match', ear: 1, abc: 1, top: x.top || 'Tap a sound, then its letter', ws: x.of.map(i => x.hint ? L.names[i] : { ...L.names[i], en: '' }) }), // no word cards, so nothing to count
   name: (L, x) => ({ t: 'ear', abc: 1, w: L.names[pickOf(x.of)], pool: x.pool.map(i => L.names[i]), top: x.top || 'Which letter do you hear?', why: g => `<span class="cmp">${P(g.a, 1, '', g.s)}<span>You chose <b lang="de">${esc(g.de)}</b><small>${esc(g.en)}</small></span></span>` }),
+  spelled: (L, x) => ({ t: 'letters', w: L.names[pickOf(x.of)], more: x.more, top: x.top || 'Listen, then tap the letters' }), // a name read letter by letter
   letter: (L, x, ws) => { const y = L.letters[pickOf(x.of)]; return { t: 'letter', ...ws[y.w], at: y.at, a: y.a, why: y.why }; },
   row: (L, x) => ({ t: 'row', set: L.set, help: x.help, top: x.top, ks: L.set.items.map(y => `w:${y.card}`) }),
   when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: y.top || 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, en: y.en || w.en, xa: w.a, s: w.s, why: y.why } }; },

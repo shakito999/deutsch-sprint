@@ -118,14 +118,15 @@ export const X = {
     const got = await press(); if (!alive(r)) return; paint(['der', 'die', 'das'].indexOf(a), ['der', 'die', 'das'].indexOf(got));
     await verdict(got === a, { right: gender(w.de), en: w.en, why: whyArt(w.de), a: w.a, who }); return alive(r) ? got === a : undefined;
   },
-  /* put the letters together */
-  async letters(r, p, { w }) {
-    const word = bare(w.de), L = [...word].map((c, i) => ({ c, i })).filter(x => x.c !== ' '), mix = shuffle(L); let put = []; const who = owner(w);
+  /* put the letters together; with top: hear a name spelled and tap its letters, more: letters that do not belong to it */
+  async letters(r, p, { w, top, more = [] }) {
+    const word = top ? w.de.toUpperCase() : bare(w.de), L = [...word].map((c, i) => ({ c, i })).filter(x => x.c !== ' '), mix = shuffle([...L, ...more.map(c => ({ c }))]); let put = []; const who = owner(w);
     const draw = () => { $('.ans2').innerHTML = `${artOf(w.de) ? `<span class="art ${artOf(w.de)}">${artOf(w.de)}</span> ` : ''}${[...word].map((c, i) => { if (c === ' ') return ' '; const k = word.slice(0, i).replace(/ /g, '').length; return put[k] ? `<button data-act="u${k}">${put[k].c}</button>` : '<i></i>'; }).join('')}`; app.querySelectorAll('.lets button').forEach((b, i) => b.disabled = put.includes(mix[i])); };
-    screen(`<h2 class="ask">Spell “${esc(w.en)}”</h2>${face(w, 'mini')}<p class="ans2" lang="de"></p><div class="lets" lang="de">${mix.map((x, i) => `<button data-act="k${i}">${x.c}</button>`).join('')}</div>`, B('hint', 'Hear it', 'quiet'), p); draw();
+    if (top) play(w.a, 1, who);
+    screen(`${top ? `<h2 class="ask">${top}</h2><div class="stage">${CH(who, 'full')}${P(w.a, 1, 'xl', who)}</div>` : `<h2 class="ask">Spell “${esc(w.en)}”</h2>${face(w, 'mini')}`}<p class="ans2" lang="de"></p><div class="lets" lang="de">${mix.map((x, i) => `<button data-act="k${i}">${x.c}</button>`).join('')}</div>`, top ? '' : B('hint', 'Hear it', 'quiet'), p); draw();
     while (put.length < L.length) { const a = await press(); if (!alive(r)) return; if (a === 'hint') { play(w.a, .85, who); continue; } if (a[0] === 'u') put.splice(+a.slice(1), 1); else put.push(mix[a.slice(1)]); draw(); }
     const t = put.map(x => x.c).join(''), ok = t === word.replace(/ /g, ''); $('.ans2').classList.add(ok ? 'ok' : 'no');
-    await verdict(ok, { right: gender(w.de), en: w.en, a: w.a, who, pts: 2 }); return alive(r) ? ok : undefined;
+    await verdict(ok, { right: gender(w.de), en: w.en, a: w.a, who, pts: 2, why: ok || !top ? '' : `You tapped ${esc([...t].join(', '))}.` }); return alive(r) ? ok : undefined;
   },
   /* type it from memory */
   async type(r, p, { w, k }) {
