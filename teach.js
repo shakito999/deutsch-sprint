@@ -51,7 +51,7 @@ const MAKE = {
   pairs: (L, x, ws) => pairs(shuffle(x.w.map(i => ws[i])), x.ear, x.top),
   ear: (L, x, ws) => ({ t: 'ear', ...ws[pickOf(x.w)], pool: L.words }),
   row: (L, x) => ({ t: 'row', set: L.set, help: x.help, top: x.top, ks: L.set.items.map(y => `w:${y.card}`) }),
-  when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, en: w.en, xa: w.a, s: w.s, why: y.why } }; },
+  when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, en: y.en || w.en, xa: w.a, s: w.s, why: y.why } }; },
   gaps: (L, x) => dragGaps(shuffle(x.of.map(i => L.gaps[i]))),
   next: (L, x) => { // what comes after it: with the row in sight, or from memory
     const l = L.set.items, i = Math.random() * l.length | 0, j = (i + 1) % l.length, no = shuffle(l.filter((y, z) => z !== i && z !== j)).slice(0, 2), f = (t, k) => t.replace('{0}', l[i][k]).replace('{1}', l[j][k]);
