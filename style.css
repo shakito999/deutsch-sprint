@@ -297,3 +297,31 @@ mark{background:none;color:inherit;text-decoration:underline wavy 2px var(--hot)
 /* why an article changed, and short lessons over the page */
 .whyart{margin:.7rem 0 0;padding:.7rem .85rem;border-radius:14px;background:color-mix(in srgb,currentColor 9%,transparent)}.whyart p{margin:0;font-size:.98rem;line-height:1.5}.whyart .btn{margin-top:.55rem}.whyart .art{padding:.05em .4em}
 #sheet.tall{max-height:86vh}#sheet .read{padding-bottom:.4rem}#sheet .read h2{margin:.4rem 0 .1rem;font-size:1.4rem}.say1{display:flex;gap:.7rem;align-items:flex-start;margin:.8rem 0}.say1>:first-child{flex:0 0 3rem;width:3rem;height:3rem}.say1 p{margin:0;line-height:1.5}#sheet [data-shut]{width:100%;position:sticky;bottom:0;margin-top:.8rem;z-index:1;box-shadow:0 4px 0 var(--gedge),0 6px 0 1.15rem var(--face)}
+
+/* taught lessons: the three little words, a rule in its colour, words with a coloured ending, and the baskets */
+.teach .foot{flex-direction:row-reverse}.teach .foot .go{flex:1;order:0}.teach .foot .quiet{flex:none;width:auto;padding-inline:1rem}
+.threes{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:1rem 0}.threes button{--c:var(--der);border:0;border-radius:18px;background:color-mix(in srgb,var(--c) 14%,var(--face));color:var(--c);padding:.8rem .3rem;box-shadow:0 4px 0 var(--c);display:grid;justify-items:center;gap:.3rem}.threes b{font:750 1.7rem/1.1 Bricolage,Figtree,sans-serif}.threes .die,.kind.die,.sign.die,.rt.die,.bask.die{--c:var(--die)}.threes .das,.kind.das,.sign.das,.rt.das,.bask.das{--c:var(--das)}.threes .ch.bust{width:min(100%,6.4rem)}
+.kind,.sign,.rt,.bask{--c:var(--der)}
+.end{font-weight:inherit;border-bottom:.14em solid}.end.die{color:var(--die)}.end.das{color:var(--das)}
+.sign{display:flex;align-items:flex-end;gap:.8rem;margin:.8rem 0 1rem;padding:.6rem 1rem 0;border-radius:22px;background:color-mix(in srgb,var(--c) 14%,var(--face));font-weight:650;font-size:1.15rem}.sign>span{padding-bottom:.9rem;min-width:0}.sign span b{display:block;color:var(--c);font:750 2.6rem/1 Bricolage,Figtree,sans-serif}.sign .ch.bust{width:6.4rem}
+.rt{margin:0 0 .7rem;font-weight:600}
+.teach .pic{object-fit:contain;background:none;height:clamp(5.5rem,calc(var(--vh,100dvh)*.2),11rem);margin-bottom:.5rem}.teach .meet p{margin:.3rem 0}.teach .meet .en2{margin:.2rem 0 .3rem}
+.nb{white-space:nowrap}.kind{background:color-mix(in srgb,var(--c) 12%,var(--face));border-radius:18px;padding:.7rem .9rem;margin:.8rem 0}.kind h2{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:0 0 .3rem;font-size:1.12rem}.kind h2 .ch.face{width:2.6rem}
+.kw{display:flex;align-items:center;gap:.7rem;padding:.4rem 0}.kw img{width:3rem;height:3rem;flex:none}.kw p{margin:0;min-width:0;line-height:1.3}.kw small{display:block;color:var(--soft);font-size:.95rem}
+.play.now{background:var(--go);color:var(--goink)}
+.basks{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem}.bask.slot{width:auto;min-width:0;height:auto;min-height:calc(var(--vh,100dvh)*.44);display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.6rem .25rem;border:2px solid var(--c);border-radius:18px 18px 26px 26px;background:color-mix(in srgb,var(--c) 10%,var(--face));color:var(--ink)}.bask>b{color:var(--c);font:750 1.6rem/1 Bricolage,Figtree,sans-serif}.bask small{font-size:.82rem;line-height:1.2;text-align:center}.bask.slot.over{background:color-mix(in srgb,var(--c) 30%,var(--face));border-color:var(--c)}.bask.look{outline:3px solid var(--c);outline-offset:2px}
+.got{display:grid;gap:.25rem;width:100%;margin-top:auto}.got i{font-style:normal;font-weight:650;font-size:.86rem;line-height:1.2;background:var(--c);color:var(--bg);border-radius:9px;padding:.28rem .1rem;text-align:center;overflow-wrap:anywhere;animation:drop .3s ease-out}@keyframes drop{from{transform:translateY(-1.6rem);opacity:0}}
+.tipl{min-height:3em;margin:.7rem 0 0;text-align:center}.card1{display:flex;align-items:center;justify-content:center;gap:.8rem;width:100%;min-height:4.6rem;border:2px solid var(--line);border-radius:18px;background:var(--face);color:var(--ink);box-shadow:0 4px 0 var(--line);padding:.4rem .9rem}.card1 img,.fly img{width:3.6rem;height:3.6rem}.card1 b{display:block;font-size:1.35rem;line-height:1.2}.card1 small{color:var(--soft);font-weight:450;font-size:1rem}.chip.fly:has(small){display:flex;align-items:center;gap:.8rem}.fly small{display:block}
+.gms>:only-child{grid-column:1/-1}
+.kb .bask.slot{min-height:0}.kb .tipl{min-height:0;margin:.3rem 0 0}
+@media(prefers-reduced-motion:reduce){.got i,.slot.bad{animation:none}.slot.bad{outline:3px solid var(--noink)}}
+.kw .play{background:var(--bg)}.kw .play.now{background:var(--go)}
+/* a small screen: the picture stands next to the word, so the sentence is seen without scrolling */
+.short .teach .meet,.kb .teach .meet,.short.teach .meet,.kb.teach .meet{display:grid;grid-template-columns:1fr auto;column-gap:.6rem;align-items:center}
+.short.teach .meet>*,.kb.teach .meet>*,.short .teach .meet>*,.kb .teach .meet>*{grid-column:1/-1}
+.short.teach .meet .row,.short.teach .meet .en2,.kb.teach .meet .row,.kb.teach .meet .en2,.short .teach .meet .row,.short .teach .meet .en2,.kb .teach .meet .row,.kb .teach .meet .en2{grid-column:1}
+.short.teach .pic,.kb.teach .pic,.short .teach .pic,.kb .teach .pic{grid-column:2;grid-row:2/4;width:4.6rem;height:4.6rem;margin:0}
+.short.teach .in:has(>.meet),.short .teach .in:has(>.meet),.short.teach .in:has(>.ask),.short .teach .in:has(>.ask){padding-top:0}
+.short.teach .tell,.short .teach .tell,.kb.teach .tell,.kb .teach .tell{margin:.3rem 0 .5rem}.short.teach .tell .bub,.short .teach .tell .bub{padding:.55rem .75rem;margin-bottom:.4rem}.short.teach .tell .ch.full,.short .teach .tell .ch.full{width:4rem}
+.short.teach h1,.short .teach h1{font-size:1.4rem;margin-top:0}
+.short.teach .meet .big,.short .teach .meet .big{font-size:1.35rem}.short.teach .meet .row,.short .teach .meet .row{gap:.55rem}

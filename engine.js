@@ -9,6 +9,9 @@ export const VOICE = { der: 'dachs', die: 'berta', das: 'murmel' }; // each gend
 export const owner = w => w.s || VOICE[artOf(w.de)] || 'pieks';
 const LONG = t => t.length > 42 ? 'mid2' : '';
 
+/* the card of word i of a unit; a word that another lesson taught first keeps the card of that lesson */
+export const keyOf = (w, k) => w.k && !S.cards[k] ? w.k : k;
+
 /* ---------- why is it der, die or das: endings that really help ---------- */
 // [ending, article, text, strong: worth naming when a word breaks the rule]
 const RULE = [
@@ -85,6 +88,21 @@ export const X = {
       else { miss++; slot.classList.remove('bad'); slot.offsetWidth; slot.classList.add('bad'); pick(-1); }
     }
     await sleep(500); if (!alive(r)) return; await verdict(true, { pts: 2, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
+  },
+  /* one word after the other goes into the basket of its little word: tap the basket or drag the word there. A wrong basket shows the rule */
+  async sort(r, p, { ws, rules, help }) {
+    let miss = 0; screen(`<h2 class="ask">${help ? 'Which basket is it?' : 'The same again, without the rules'}</h2><div class="basks">${rules.map(x => `<button class="slot bask ${x.art}" data-act="s${x.art}">${CH(VOICE[x.art], 'face')}<b lang="de">${x.art}</b>${help ? `<small>${esc(x.name).replace(/-\w+/, '<span class="nb">$&</span>')}</small>` : ''}<span class="got" lang="de"></span></button>`).join('')}</div><p class="tipl" aria-live="polite">${help ? 'Tap the right basket, or drag the word into it.' : ''}</p>`, '<div class="foot chipbar"></div>', p);
+    const tip = app.querySelector('.tipl'), bar = app.querySelector('.chipbar');
+    for (const w of shuffle(ws)) {
+      const a = artOf(w.de), x = rules.find(y => y.art === a), n = bare(w.de), to = app.querySelector(`[data-act=s${a}]`); bar.innerHTML = `<button class="chip card1" data-act="c0">${help && w.pic ? `<img src="img/${w.pic}" alt="">` : ''}<span><b lang="de">${esc(n)}</b><small>${esc(w.en)}</small></span></button>`; pull(bar.firstChild);
+      for (; ;) {
+        const g = await press(); if (!alive(r)) return; if (g[0] === 'c') { tip.textContent = 'Now tap its basket.'; continue; }
+        const got = g[0] === 'd' ? g.split('.')[1] : g.slice(1), b = app.querySelector(`[data-act=s${got}]`); app.querySelectorAll('.bask').forEach(y => y.classList.remove('bad', 'look'));
+        if (got === a) { to.querySelector('.got').insertAdjacentHTML('beforeend', `<i>${esc(n)}</i>`); tip.textContent = ''; play(w.a, 1, owner(w)); break; }
+        miss++; b.offsetWidth; b.classList.add('bad'); to.classList.add('look'); tip.innerHTML = `<b lang="de">${esc(n)}</b>: ${esc(x.short.replace(/^I/, 'i')).replace(/-\w+/, '<span class="nb">$&</span>').replace(/(\w+)\.$/, '<b lang="de">$1</b>.')}`;
+      }
+    }
+    bar.innerHTML = ''; await sleep(900); if (!alive(r)) return; await verdict(true, { pts: 3, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
   },
   /* der, die or das */
   async article(r, p, { w }) {
@@ -229,7 +247,7 @@ export async function session(r, items, { from = 0, all = 0, graded = true, onAn
 /* cards that are due, each with an exercise that fits how well it sits */
 export async function review(r, n = 20) {
   const ks = due().slice(0, n), ws = []; for (const k of ks) { try { const w = await cardOf(k); if (w) ws.push([w, k]); else grade(k, true); } catch { } } if (!alive(r)) return;
-  const pool = ws.map(x => x[0]).filter(w => !w.fix && w.en); if (pool.length < 8) for (const [, k] of ws) { const u = /^w:([^.]+)/.exec(k)?.[1]; if (u) { pool.push(...(await load(u)).words); break; } }
+  const pool = ws.map(x => x[0]).filter(w => !w.fix && w.en); if (pool.length < 8) for (const [, k] of ws) { const u = /^w:([^.]+)/.exec(k)?.[1]; if (u) { pool.push(...(await load(u)).words.filter((w, i) => S.cards[keyOf(w, `w:${u}.${i}`)])); break; } } if (pool.length < 8) pool.push(...(await weakest(8)).map(x => x.w)); if (!alive(r)) return; // wrong answers are only words that were taught
   let last = ''; const it = [], easy = ws.filter(([w, k]) => met(k) < 12 && w.en && !w.fix).map(([w, k]) => ({ w, k }));
   for (const [w, k] of ws) { const x = task(w, k, pool, last); last = x.t; it.push(x); }
   if (easy.length > 2) it.unshift(pairs(easy)); if (easy.length > 7) it.splice(it.length >> 1, 0, pairs(easy.slice(5), 1)); if (easy.length > 4) it.push(drags(shuffle(easy), 1));

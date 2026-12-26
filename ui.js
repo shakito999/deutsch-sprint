@@ -177,8 +177,8 @@ export const gloss = g => openWord.gloss = g; // words of the story that is open
 
 /* ---------- answer panel ----------
    The question stays where it is, the foot turns into the answer. Resolves with the pressed button. */
-const YES = ['Genau!', 'Richtig!', 'Sehr gut!', 'Stimmt!', 'Super!', 'Perfekt!', 'Na klar!'], NO = ['Fast!', 'Noch nicht', 'Kommt noch', 'Knapp daneben'];
-const SAYS = { 'Genau!': 'Exactly!', 'Richtig!': 'Correct!', 'Sehr gut!': 'Very good!', 'Stimmt!': "That's right!", 'Na klar!': 'Of course!', 'Fast!': 'Almost!', 'Noch nicht': 'Not yet', 'Kommt noch': 'It will come', 'Knapp daneben': 'Just missed', 'Geschafft!': 'Done!', 'Fehlerfrei!': 'No mistakes!', 'So heißt es': "That's how you say it", 'Fast! Nur der Artikel': 'Almost! Only the article', 'Wir werden sehen': 'We will see' };
+const YES = ['Genau!', 'Richtig!', 'Sehr gut!', 'Stimmt!', 'Super!', 'Perfekt!', 'Na klar!'], NO = ['Fast!', 'Noch nicht', 'Knapp daneben'];
+const SAYS = { 'Genau!': 'Exactly!', 'Richtig!': 'Correct!', 'Sehr gut!': 'Very good!', 'Stimmt!': "That's right!", 'Na klar!': 'Of course!', 'Fast!': 'Almost!', 'Noch nicht': 'Not yet', 'Knapp daneben': 'Just missed', 'Geschafft!': 'Done!', 'Fehlerfrei!': 'No mistakes!', 'So heißt es': "That's how you say it", 'Fast! Nur der Artikel': 'Almost! Only the article', 'Wir werden sehen': 'We will see' };
 export function verdict(ok, { right = '', en = '', why = '', a, who, pts = 1, note, tail = '' } = {}, more = '') {
   const head = note || (ok ? YES : NO)[Math.random() * (ok ? YES : NO).length | 0], f = app.querySelector('.foot') || app.appendChild(Object.assign(document.createElement('div'), { className: 'foot' }));
   app.querySelectorAll('.body button[data-act], .body input, .body textarea').forEach(b => b.disabled = true); document.activeElement?.blur?.();

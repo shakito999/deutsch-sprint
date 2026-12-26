@@ -17,7 +17,7 @@ const page = o => { working = false; const r = begin(); return r; };
 const kept = new Set();
 async function keep(id) {
   if (!id || kept.has(id) || !navigator.serviceWorker?.controller || navigator.connection?.saveData || !navigator.onLine || /^[ce]/.test(id)) return; kept.add(id);
-  try { const t = JSON.stringify(await dataOf(unit(id))); for (const u of new Set([...[...t.matchAll(/"([0-9a-f]{14})"/g)].map(m => `a/${m[1]}.mp3`), ...[...t.matchAll(/"([0-9a-f]{10}[.]webp)"/g)].map(m => `img/${m[1]}`)])) await fetch(u); } catch { kept.delete(id); }
+  try { const t = JSON.stringify(await dataOf(unit(id))); for (const u of new Set([...[...t.matchAll(/"([0-9a-f]{14})"/g)].map(m => `a/${m[1]}.mp3`), ...[...t.matchAll(/"([0-9a-f]{10}[.]webp|t-[a-z]+[.]svg)"/g)].map(m => `img/${m[1]}`)])) await fetch(u); } catch { kept.delete(id); }
 }
 const later = k => { S.later[k] = stamp({ open: true }); save(); };
 export async function start(t) {
@@ -64,18 +64,19 @@ NAV.home = () => {
   <button class="hero" data-act="go"><span class="art0">${u?.emoji ? `<span class="emo">${u.emoji}</span>` : ICON[u ? n.step.s : n.type] || ICON.listen}</span><span class="cap"><b>${u ? esc(u.title) : n.type === 'review' ? 'Bring back old words' : 'Talk with somebody'}</b><span class="sub">${u ? `${esc(label(n))}` : esc(label(n))}</span>${many ? `<span class="segs" role="img" aria-label="Step ${i + 1} of ${u.steps.length}">${u.steps.map((s, j) => `<i class="${j === i ? 'now' : has(s.k) ? 'on' : ''}"></i>`).join('')}</span>` : ''}</span><span class="start">${ICON.play}Start</span></button>
   <div class="pair">${tog('low', low(), 'moon', 'Low energy')}${tog('quiet', q, 'mute', "Can't talk")}</div>
   ${low() || q ? `<p class="soft small">${low() ? 'Short steps and nothing heavy today. ' : ''}${q ? 'Speaking steps are saved for later.' : ''}</p>` : ''}
-  ${item('mix', tile('again'), 'Quick mix', 'Ten small tasks from everything you know')}${q ? '' : item('free', tile('talk'), 'Talk to somebody', 'Choose who you want to meet')}${item('ear', tile('listen'), 'Listen while walking', 'Your old scenes, hands free')}
+  ${enough() ? item('mix', tile('again'), 'Quick mix', 'Ten small tasks from everything you know') : ''}${q ? '' : item('free', tile('talk'), 'Talk to somebody', 'Choose who you want to meet')}${item('ear', tile('listen'), 'Listen while walking', 'Your old scenes, hands free')}
   ${w.length && !q && !w.includes(n.step?.k) ? item('later', tile('mic'), 'Catch up on speaking', `${w.length} saved for later`) : ''}`, '', { tab: 'home', cls: 'homep' });
   (async () => { for (; ;) { const a = await press(); if (!alive(r)) return; if (a === 'go') return start(n); if (a === 'mix') return start({ run: quick }); if (a === 'free') return start({ run: friends }); if (a === 'ear') return PAGE.ear(); if (a === 'later') return start(laterTask(w[0])); if (a === 'low') { set({ low: low() ? '' : day() }); return NAV.home(); } if (a === 'quiet') { set({ quiet: !S.settings.quiet }); return NAV.home(); } } })();
 };
+/* the games and the mix only use words that were taught, so they open after the first few */
+const enough = () => Object.keys(S.cards).filter(k => k[0] === 'w').length > 3;
 /* ten small things from everything seen so far */
 async function quick(r) {
-  const it = [], keys = Object.keys(S.cards).filter(k => k[0] === 'w'), pool = [], ls = C.lessons.filter(x => S.done[`${x.id}.listen`]).map(x => x.id);
+  const it = [], keys = Object.keys(S.cards).filter(k => k[0] === 'w'), pool = [], from = s => { const l = C.lessons.filter(x => has(`${x.id}.${s}`)); return l.length ? load(String(one(l).id)) : null; };
   for (const k of shuffle(keys).sort((a, b) => S.cards[a].due - S.cards[b].due).slice(0, 8)) try { pool.push([await cardOf(k), k]); } catch { }
-  const src = await load(String(one(ls.length ? ls : [1]))); if (!alive(r)) return; const words = [...pool.map(x => x[0]), ...src.words];
-  if (pool.length < 4) for (const w of shuffle(src.words).slice(0, 6)) it.push({ t: one(['choose', 'pick', 'ear']), w, pool: src.words });
+  const words = pool.map(x => x[0]), B1 = await from('build'), G1 = await from('pattern'); if (!alive(r)) return;
   let last = ''; for (const [w, k] of pool.slice(0, 6)) { const x = task(w, k, words, last); last = x.t; it.push(x); }
-  if (ls.length) { it.push({ t: 'order', q: one(src.build) }, cloze(one(src.gaps), src.gaps)); const g = C.cases.filter(x => S.done[`g${x.id}.go`]); if (g.length) it.push({ t: 'cloze', q: { ...one((await load('g' + one(g).id)).items), keep: true, ask: 'Which one fits?' } }); }
+  if (B1) it.push({ t: 'order', q: one(B1.build) }); if (G1) it.push(cloze(one(G1.gaps), G1.gaps)); const g = C.cases.filter(x => has(`g${x.id}.go`)); if (g.length) it.push({ t: 'cloze', q: { ...one((await load('g' + one(g).id)).items), keep: true, ask: 'Which one fits?' } });
   const a = words.filter(w => artOf(w.de)); if (a.length) it.push({ t: 'article', w: one(a) }); if (!alive(r)) return; const s = await session(r, shuffle(it).slice(0, 10)); return s && { got: s.good, n: s.n };
 }
 
@@ -83,7 +84,7 @@ async function quick(r) {
 const DX = [0, 46, 72, 46, 0, -46, -72, -46], ROW = 108; let shown = '';
 const railLeft = x => `${x / 320 * 100}%`;
 const mark = u => u.emoji ? `<span class="emo">${u.emoji}</span>` : ICON[u.icon || { l: 'listen', b: 'story' }[u.kind]] || ICON.words;
-const KIND = { l: 'Lesson', p: 'Words', b: 'Book', g: 'Grammar', c: 'Check', e: 'Exam' };
+const KIND = { l: 'Lesson', t: 'Lesson', p: 'Words', b: 'Book', g: 'Grammar', c: 'Check', e: 'Exam' };
 NAV.path = async () => {
   const r = page(), cur = spot(), lv = shown || unit(cur).station.level, ss = C.stations.filter(s => s.level === lv); let k = 0;
   const track = s => {
@@ -102,8 +103,8 @@ NAV.path = async () => {
 /* one unit: what it is, its steps, start */
 async function sheetOf(id, back) {
   const r = page(), u = unit(id), st = u.steps.find(x => !has(x.k)), res = S.done[u.steps[0]?.k], cur = u.kind === 'l' && +u.n > lessonNow(); deep();
-  const about = { g: 'Two or three friends explain it, then you try ten sentences.', c: 'Ten quick tasks from this station. Afterwards Herr Specht sends you a postcard.', e: 'Like the real one. You see all answers at the end.', p: `${u.words} words, a few at a time, then a scene with them.`, b: `${u.words} words. Tap anything you don't know.`, s: `${u.words} words. Tap anything you don't know.` }[u.kind];
-  screen(`${u.pic ? picture(u, 'wide') : u.kind === 'c' || u.kind === 'e' ? `<div class="ctr">${CH('dachs', 'full', 'proud')}</div>` : u.kind === 'g' ? `<div class="cast n3">${CH('dachs', 'bust')}${CH('berta', 'bust')}${CH('murmel', 'bust')}</div>` : `<div class="emo xl">${u.emoji || ''}</div>`}<h1 lang="de">${esc(u.title)}</h1><p>${esc(u.en)}</p>${about ? `<p class="soft">${about}</p>` : ''}${res?.n ? `<p><b>Last time ${res.got} of ${res.n}.</b></p>` : ''}
+  const about = { t: `First you only look and listen, about three minutes. Then you practise exactly those ${u.words} words.`, g: 'Two or three friends explain it, then you try ten sentences.', c: 'Ten quick tasks from this station. Afterwards Herr Specht sends you a postcard.', e: 'Like the real one. You see all answers at the end.', p: `${u.words} words, a few at a time, then a scene with them.`, b: `${u.words} words. Tap anything you don't know.`, s: `${u.words} words. Tap anything you don't know.` }[u.kind];
+  screen(`${u.pic ? picture(u, 'wide') : u.kind === 'c' || u.kind === 'e' ? `<div class="ctr">${CH('dachs', 'full', 'proud')}</div>` : 'gt'.includes(u.kind) ? `<div class="cast n3">${CH('dachs', 'bust')}${CH('berta', 'bust')}${CH('murmel', 'bust')}</div>` : `<div class="emo xl">${u.emoji || ''}</div>`}<h1 lang="de">${esc(u.title)}</h1><p>${esc(u.en)}</p>${about ? `<p class="soft">${about}</p>` : ''}${res?.n ? `<p><b>Last time ${res.got} of ${res.n}.</b></p>` : ''}
     ${u.steps.length > 1 ? u.steps.map((x, i) => item('s' + i, tile(x.s), x.t, S.later[x.k]?.open ? 'Saved for later' : S.done[x.k]?.n && !res?.n ? `${S.done[x.k].got} of ${S.done[x.k].n}` : '', has(x.k) ? TICK : '', x === st ? 'now' : '')).join('') : ''}${cur ? '<p class="soft">You can jump ahead. Your normal path stays where it is.</p>' : ''}`, B('go', st ? begun(id) ? 'Carry on' : 'Start' : 'Do it again', 'go') + (canSkip(id) && !closed(id) && u.kind !== 's' ? B('skip', 'I know this, skip it', 'quiet') : ''), { back });
   const a = await press(); if (!alive(r)) return; if (a === 'skip') { skip(id); toast('Skipped. It stays open on the path.'); return out(); } start(taskOf(id, a === 'go' ? st || u.steps[0] : u.steps[a.slice(1)]));
 }
@@ -117,7 +118,7 @@ NAV.words = async () => {
   const r = page(), c = wordCount(), d = due().length, now = level(); let q = '';
   const packs = v => C.packs.filter(x => x.level === v).map(x => { const id = 'p' + x.id, n = unit(id).steps.filter(s => has(s.k)).length; return `<button class="pk ${full(id) ? 'done' : ''}" data-act="u${id}"><span class="emo">${x.emoji}</span><b lang="de">${esc(x.title_de)}</b><small>${esc(x.title_en)}</small><span class="bar"><i style="width:${n / unit(id).steps.length * 100}%"></i></span></button>`; }).join('');
   screen(`<h1>Words</h1><div class="find">${ICON.search}<input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search by German or English" placeholder="Find a word"></div><div id="hits"></div><div id="rest">
-    <button class="hero dict" data-act="mine"><span class="art0">${ICON.words}</span><span class="cap"><b>My dictionary</b><span class="sub">${c.met ? `${c.met} words, ${c.stick} of them stick` : 'Every word you learn lands here'}</span></span></button>${GMS(BIG('pairs', 'pieks', 'Connect', 'Words and meanings', 'g5'), BIG('memo', 'murmel', 'Memory', 'Six pairs, face down', 'g6'))}${d ? item('rev', tile('again'), 'Bring back old words', 'Due now', `<span class="cnt">${d}</span>`) : ''}
+    <button class="hero dict" data-act="mine"><span class="art0">${ICON.words}</span><span class="cap"><b>My dictionary</b><span class="sub">${c.met ? `${c.met} words, ${c.stick} of them stick` : 'Every word you learn lands here'}</span></span></button>${enough() ? GMS(BIG('pairs', 'pieks', 'Connect', 'Words and meanings', 'g5'), BIG('memo', 'murmel', 'Memory', 'Pairs, face down', 'g6')) : ''}${d ? item('rev', tile('again'), 'Bring back old words', 'Due now', `<span class="cnt">${d}</span>`) : ''}
     ${LEVELS.map(v => packs(v) ? `<h2>${v === now ? 'For your level' : v}</h2><div class="pks">${packs(v)}</div>` : '').join('')}</div>`, '', { tab: 'words' });
   $('#q').oninput = e => { q = e.target.value.trim(); $('#rest').hidden = q.length > 1; $('#hits').innerHTML = q.length > 1 ? found(q) : ''; };
   for (; ;) {
@@ -146,22 +147,23 @@ async function bookList() {
 
 /* ---------- grammar ---------- */
 /* every grammar point of a level in the order of the path: the idea of each lesson, and the workshops */
-const points4 = lv => C.stations.filter(s => s.level === lv).flatMap(s => s.items).filter(i => /^[lg]/.test(i)).map(id => { const u = unit(id); return id[0] === 'g' ? { id, t: u.title, s: u.en, on: has(`${id}.go`) } : { id, t: C.lessons[u.n - 1].gr, s: `From lesson ${u.n}`, on: has(`${u.n}.pattern`) }; });
+const points4 = lv => C.stations.filter(s => s.level === lv).flatMap(s => s.items).filter(i => /^[lgt]/.test(i)).map(id => { const u = unit(id); return id[0] === 't' ? { id, t: u.title, s: u.en, on: has(`${id}.teach`) } : id[0] === 'g' ? { id, t: u.title, s: u.en, on: has(`${id}.go`) } : { id, t: C.lessons[u.n - 1].gr, s: `From lesson ${u.n}`, on: has(`${u.n}.pattern`) }; });
 let gl = '';
 NAV.grammar = async () => {
   const r = page(), lv = gl || level(), all = points4(lv), now = gl && gl !== level() ? null : [...all].reverse().find(x => x.on) || all[0], f = Object.keys(S.fixes).length;
   screen(`<h1>Grammar</h1><p class="soft">Short lessons, two minutes each. They also come by themselves on your path, always before you need them.</p>
   ${now ? `<button class="hero dict" data-act="u${now.id}"><span class="art0">${ICON.cases}</span><span class="cap"><b>${esc(now.t)}</b><span class="sub">${now.on ? 'The last one you learned. Read it again' : 'The first one'}</span></span></button>` : ''}
-  ${GMS(BIG('art', 'berta', 'der, die, das', 'Twelve nouns, three voices', 'g1'), BIG('drill', 'dachs', 'The right form', 'Twelve sentences', 'g2'))}
+  ${GMS(BIG('art', 'berta', 'der, die, das', has('t1.teach') ? 'With nouns you know' : 'The first short lesson', 'g1'), C.cases.some(x => has(`g${x.id}.go`)) ? BIG('drill', 'dachs', 'The right form', 'Sentences you know', 'g2') : '')}
   ${item('tables', tile('pattern'), 'All forms in one table', 'To look something up')}${item('fixes', tile('dictation'), 'My mistakes', 'Collected from writing and talking', f ? `<span class="cnt">${f}</span>` : '')}
-  <h2>All lessons</h2><div class="lv" role="tablist">${LEVELS.map(v => `<button data-act="v${v}" role="tab" aria-selected="${v === lv}" class="${v === lv ? 'on' : ''}">${v}</button>`).join('')}</div>${all.map(x => item('u' + x.id, tile(x.id[0] === 'g' ? 'cases' : 'pattern'), esc(x.t), esc(x.s), x.on ? TICK : '')).join('')}`, '', { tab: 'grammar' });
+  <h2>All lessons</h2><div class="lv" role="tablist">${LEVELS.map(v => `<button data-act="v${v}" role="tab" aria-selected="${v === lv}" class="${v === lv ? 'on' : ''}">${v}</button>`).join('')}</div>${all.map(x => item('u' + x.id, tile(x.id[0] !== 'l' ? 'cases' : 'pattern'), esc(x.t), esc(x.s), x.on ? TICK : '')).join('')}`, '', { tab: 'grammar' });
   if (NAV.grammar.y !== undefined) $('.body').scrollTop = NAV.grammar.y; NAV.grammar.y = undefined;
   const a = await press(); if (!alive(r)) return; NAV.grammar.y = $('.body').scrollTop;
   if (a[0] === 'v') { gl = a.slice(1); return NAV.grammar(); }
-  if (a === 'art') return start({ run: articles, back: 'grammar' }); if (a === 'drill') return start({ run: caseMix, back: 'grammar' }); if (PAGE[a]) return PAGE[a](); lessonPage(a.slice(1));
+  if (a === 'art') return has('t1.teach') ? start({ run: articles, back: 'grammar' }) : sheetOf('t1', 'grammar'); if (a === 'drill') return start({ run: caseMix, back: 'grammar' }); if (PAGE[a]) return PAGE[a](); lessonPage(a.slice(1));
 };
 /* one short lesson: read it, hear it, then practise if you like */
 async function lessonPage(id) {
+  if (id[0] === 't') return sheetOf(id, 'grammar');
   const r = page(), u = unit(id); deep(); wait('One moment'); let L; try { L = await dataOf(u); } catch { return screen(`<div class="ctr">${CH('murmel', 'bust', 'oops')}<h1>This lesson did not load</h1><p>It needs internet the first time.</p></div>`, '', { back: 'grammar', cls: 'mid' }); } if (!alive(r)) return;
   const p = L.pattern;
   screen(id[0] === 'g' ? LESSON(L, 'h1') : `<h1>${esc(p.title)}</h1>${TELL('dachs', p.explain.split(/(?<=[.?!]) (?=[A-ZÄÖÜ])/).map(x => `<p>${esc(x)}</p>`).join(''))}<div class="box"><p>${esc(p.bridge)}</p></div>${p.examples.map(x => LINE(x)).join('')}`, B('go', 'Practise it', 'go'), { back: 'grammar' });

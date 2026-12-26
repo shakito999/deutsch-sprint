@@ -39,10 +39,9 @@ async function shaky(r) {
   const s = await session(r, it); return s && { got: s.good, n: s.n };
 }
 
-/* words for the games: mostly the ones met least, some old friends. Before the first lesson the words of lesson 1 */
+/* words for the games: only words you have met, mostly the ones met least, some old friends */
 async function box(n) {
-  const l = await weakest(Math.ceil(n * 1.5)); if (l.length >= 6) return shuffle(l).slice(0, n);
-  const W = (await load('1')).words.map((w, i) => ({ w, k: `w:1.${i}` })); return [...l, ...shuffle(W.filter(x => !l.some(y => y.k === x.k)))].slice(0, n);
+  return shuffle(await weakest(Math.ceil(n * 1.5))).slice(0, n);
 }
 const label = (x, side) => side ? `<span>${x.w.emoji ? esc(x.w.emoji) + ' ' : ''}${esc(x.w.en)}</span>` : gender(x.w.de);
 

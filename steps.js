@@ -3,9 +3,10 @@
 import { $, S, met, FIXRULES, addFixes, api, ask, artOf, audio, bare, esc, known, load, mic, norm, one, play, recStart, save, say, score, shuffle, sleep, stamp, toast } from './core.js';
 import { ICON } from './icons.js';
 import { actor, alive, app, B, CH, closeSheet, DE, face, FIELD, fine, focusIn, G, gloss, item, lookup, ready, seenIn, KEYB, KEYS, LINE, NAME, out, P, press, screen, TELL, tile, verdict, wait } from './ui.js';
-import { byEar, dragGaps, drags, line, owner, pairs, review, session, task, weakest, whyArt } from './engine.js';
+import { byEar, dragGaps, drags, keyOf, line, owner, pairs, review, session, task, weakest, whyArt } from './engine.js';
 import { said, stt } from './speech.js';
-import { C, lessonNow, level, low, pic, unit } from './course.js';
+import { C, has, lessonNow, level, low, pic, unit } from './course.js';
+import { practice, teach } from './teach.js';
 
 export const picture = (u, cls = '') => pic(u) ? `<img class="pic ${cls}" src="${pic(u)}" alt="">` : '';
 const sheetOpen = () => $('#sheet').classList.contains('on');
@@ -36,11 +37,11 @@ export async function scene(r, { lines, img = '', title = '', sub = '', text = '
 
 /* ---------- new words, a few at a time ----------
    Meet, connect, tap, connect by ear, drag into a sentence. Nothing is typed here: that comes after about twelve meetings. */
-const keyed = (L, u) => L.words.map((w, i) => ({ w, k: `w:${u.kind === 'l' ? u.n : u.id}.${i}` }));
+const keyed = (L, u) => L.words.map((w, i) => ({ w, k: keyOf(w, `w:${u.kind === 'l' ? u.n : u.id}.${i}`) }));
 /* before the sentences: connect the lesson's words that were met least */
 const warm = (L, u, ear, top) => { const l = []; for (const x of shuffle(keyed(L, u)).filter(x => S.cards[x.k]).sort((a, b) => met(a.k) - met(b.k))) if (l.length < 5 && !l.some(y => y.w.en === x.w.en)) l.push(x); return l.length > 3 ? [pairs(l, ear, top)] : []; };
 async function learnWords(r, L, id, size) {
-  const W = L.words, groups = []; for (let i = 0; i < W.length; i += size) groups.push(W.slice(i, i + size).map((w, j) => ({ w, k: `w:${id}.${i + j}` })));
+  const W = L.words, groups = []; for (let i = 0; i < W.length; i += size) groups.push(W.slice(i, i + size).map((w, j) => ({ w, k: keyOf(w, `w:${id}.${i + j}`) })));
   if (groups.length > 1 && groups.at(-1).length < 3) groups.at(-2).push(...groups.pop());
   const kn = `${id}.wplace`, cost = g => g.length * 2 + 3, all = groups.reduce((a, g) => a + cost(g), 0); let g0 = Math.min(S.done[kn]?.n || 0, groups.length - 1), from = groups.slice(0, g0).reduce((a, g) => a + cost(g), 0), last = '';
   for (let i = g0; i < groups.length; i++) {
@@ -53,7 +54,7 @@ async function learnWords(r, L, id, size) {
 }
 /* a round of a word pack: six words, met, connected, tapped, spelled and dragged into sentences */
 async function round(r, L, u, st) {
-  const W = L.words, g = W.slice(st.i * 6, st.i === u.steps.length - 2 ? W.length : st.i * 6 + 6).map((w, j) => ({ w, k: `w:${u.id}.${st.i * 6 + j}` })), it = [];
+  const W = L.words, g = W.slice(st.i * 6, st.i === u.steps.length - 2 ? W.length : st.i * 6 + 6).map((w, j) => ({ w, k: keyOf(w, `w:${u.id}.${st.i * 6 + j}`) })), it = [];
   if (st.i === 0 && !S.done[st.k]) { const [a, b] = u.cast; screen(`<div class="ctr"><div class="cast n2">${CH(a, 'full', 'happy')}${CH(b || a, 'full', 'idle', 'data-flip')}</div><h1 lang="de">${esc(u.title)}</h1><p class="soft">${esc(u.en)}</p></div><p>${W.length} new words, six at a time. At the end you see a scene with them.</p>`, B('go', 'Start', 'go'), [0, 1]); await press(); if (!alive(r)) return; }
   if (st.i) { const b = await weakest(5, u.id + '.x'); if (!alive(r)) return; if (b.length > 3) it.push(pairs(b, 0, 'First, words you know')); }
   const pool = W.slice(0, W.indexOf(g.at(-1).w) + 1), easy = (x, n) => ({ t: one(['choose', 'pick', 'ear']), w: x.w, pool: pool.slice(0, pool.length - g.length + n) }), h = x => x.w.hit?.length === 1, sp = x => /^[A-Za-zÄÖÜäöüß]{3,11}$/.test(bare(x.w.de));
@@ -204,7 +205,7 @@ export const RUN = {
   async listen(r, L, u) { return scene(r, { lines: L.dialogue, img: pic(u), title: L.title_de, sub: L.goal, text: L.scene, roles: L.roles }); },
   async scene(r, L, u) { return scene(r, { lines: L.scene, img: pic(u), title: L.title_de, sub: L.title_en, text: L.intro }); },
   async words(r, L, u) { return learnWords(r, L, u.kind === 'l' ? u.n : u.id, low() ? 3 : 5); },
-  round,
+  round, teach, practice,
   async pattern(r, L, u) {
     const p = L.pattern, s = L.sound, dg = L.gaps.filter((q, i) => L.gaps.findIndex(y => y.answer.toLowerCase() === q.answer.toLowerCase()) === i && q.text.length < 60).slice(0, 4), first = [...warm(L, u), ...(dg.length > 2 ? [dragGaps(dg)] : [])], n = L.gaps.length + 3 + first.length;
     screen(`<h1>${esc(p.title)}</h1>${TELL('dachs', p.explain.split(/(?<=[.?!]) (?=[A-ZÄÖÜ])/).map(x => `<p>${esc(x)}</p>`).join(''))}<div class="box"><p><b>You already know this.</b> ${esc(p.bridge)}</p></div>${p.examples.map(x => LINE(x)).join('')}`, B('go', 'Next', 'go'), [0, n]); await press(); if (!alive(r)) return;
@@ -274,10 +275,10 @@ export const RUN = {
 
   /* ticket inspection at the end of a station: ten tasks from everything there */
   async check(r, _, u) {
-    const st = u.station, us = st.items.map(unit).filter(x => 'lp'.includes(x.kind)); screen(`<div class="ctr">${CH('dachs', 'full', 'idle')}<h1 lang="de">Die Fahrkarten, bitte!</h1><p>Herr Dachs checks what you packed in ${esc(st.city)}. Ten short tasks, and nobody gets thrown off the train.</p></div>`, B('go', 'Show him', 'go'), { p: [0, 10], cls: 'mid' }); await press(); if (!alive(r)) return;
+    const st = u.station, us = st.items.map(unit).filter(x => 'lpt'.includes(x.kind)); screen(`<div class="ctr">${CH('dachs', 'full', 'idle')}<h1 lang="de">Die Fahrkarten, bitte!</h1><p>Herr Dachs checks what you packed in ${esc(st.city)}. Ten short tasks, and nobody gets thrown off the train.</p></div>`, B('go', 'Show him', 'go'), { p: [0, 10], cls: 'mid' }); await press(); if (!alive(r)) return;
     const Ls = []; for (const x of us) Ls.push([x, await load(x.kind === 'l' ? x.n : x.id)]); if (!alive(r)) return;
     const pick = (f, n) => shuffle(Ls.flatMap(f)).slice(0, n), pool = Ls.flatMap(([, L]) => L.words);
-    const it = shuffle([...pick(([x, L]) => L.words.map((w, i) => ({ w, k: `w:${x.kind === 'l' ? x.n : x.id}.${i}` })), 5).map((x, i) => i < 2 ? { t: artOf(x.w.de) ? 'article' : 'pick', pool, ...x } : { ...task(x.w, x.k, pool) }), ...pick(([, L]) => L.gaps || [], 2).map(q => cloze(q, Ls.flatMap(([, L]) => L.gaps || []))), ...pick(([, L]) => L.build || [], 2).map(q => ({ t: 'order', q })), ...pick(([, L]) => L.dictation || [], 1).map(q => byEar(q, Ls.flatMap(([, L]) => L.dictation || [])))]).map(x => ({ ...x, again: false }));
+    const it = shuffle([...pick(([x, L]) => L.words.map((w, i) => ({ w, k: keyOf(w, `w:${x.kind === 'l' ? x.n : x.id}.${i}`) })), 5).map((x, i) => i < 2 ? { t: artOf(x.w.de) ? 'article' : 'pick', pool, ...x } : { ...task(x.w, x.k, pool) }), ...pick(([, L]) => L.gaps || [], 2).map(q => cloze(q, Ls.flatMap(([, L]) => L.gaps || []))), ...pick(([, L]) => L.build || [], 2).map(q => ({ t: 'order', q })), ...pick(([, L]) => L.dictation || [], 1).map(q => byEar(q, Ls.flatMap(([, L]) => L.dictation || [])))]).map(x => ({ ...x, again: false }));
     const s = await session(r, it); return s && { got: s.good, n: s.n };
   },
 
@@ -320,15 +321,14 @@ async function answer(r, x, lvl, p) {
 }
 
 /* ---------- small extra sessions ---------- */
-/* der, die, das with the nouns you know; new learners get the most common ones */
+/* der, die, das with the nouns you have met */
 export async function articles(r, n = 12) {
   const ws = []; for (const [k] of shuffle(Object.entries(S.cards).filter(([k]) => k[0] === 'w'))) { if (ws.length >= n) break; try { const [u, i] = k.slice(2).split('.'), w = (await load(u)).words[i]; if (artOf(w.de) && !/Plural/.test(w.de)) ws.push(w); } catch { } }
-  for (let l = 1; ws.length < n && l < 6; l++) for (const w of (await load(String(l))).words) if (ws.length < n && artOf(w.de) && !/Plural/.test(w.de) && !ws.includes(w)) ws.push(w);
   if (!alive(r)) return; const s = await session(r, shuffle(ws).map(w => ({ t: 'article', w }))); return s && { got: s.good, n: s.n };
 }
 /* sentences from the workshops that were already done */
 export async function caseMix(r, n = 12) {
-  const done = C.cases.filter(x => S.done[`g${x.id}.go`]), list = done.length ? done : C.cases.slice(0, 1), q = []; for (const x of list) q.push(...(await load('g' + x.id)).items); if (!alive(r)) return;
+  const done = C.cases.filter(x => has(`g${x.id}.go`)), q = []; for (const x of done) q.push(...(await load('g' + x.id)).items); if (!alive(r)) return;
   const s = await session(r, shuffle(q).slice(0, n).map((q, j) => ({ t: 'cloze', q: { ...q, keep: true, ask: 'Which one fits?', s: q.s || 'dachs' } }))); return s && { got: s.good, n: s.n };
 }
 export { review, session };

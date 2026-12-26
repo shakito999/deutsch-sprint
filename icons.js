@@ -36,4 +36,4 @@ export const ICON = {
   story: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20"/></svg>',
   test: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M12 6h8M12 13h8M12 20h5"/></svg>'
 };
-ICON.speak = ICON.mic; ICON.scene = ICON.listen; ICON.round = ICON.words; ICON.case = ICON.cases; ICON.review = ICON.again; ICON.free = ICON.talk; ICON.read = ICON.story; ICON.tr = ICON.write;
+ICON.speak = ICON.mic; ICON.scene = ICON.listen; ICON.round = ICON.words; ICON.case = ICON.cases; ICON.review = ICON.again; ICON.free = ICON.talk; ICON.read = ICON.story; ICON.tr = ICON.write; ICON.teach = ICON.listen; ICON.practice = ICON.build;
