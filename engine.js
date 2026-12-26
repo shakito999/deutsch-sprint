@@ -61,6 +61,13 @@ export const X = {
     const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got);
     await verdict(got === good, { right: gender(w.de), en: w.en, a: w.a, who }); return alive(r) ? got === good : undefined;
   },
+  /* hear a word, choose the letter that is missing in it. at: the place of the letter, a: the letters to choose from, the right one first */
+  async letter(r, p, { w, at, a, why }) {
+    const l = shuffle(a), good = l.indexOf(a[0]), who = owner(w); play(w.a, 1, who);
+    screen(`<h2 class="ask">Which letter do you hear?</h2><div class="stage">${CH(who, 'full')}${P(w.a, 1, 'xl', who)}</div><p class="big ctr hole" lang="de">${esc(w.de.slice(0, at))}<span class="gap">&nbsp;</span>${esc(w.de.slice(at + 1))}</p>${opts(l.map(x => `<span>${esc(x)}</span>`), 'three')}`, '', p);
+    const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got); $('.hole .gap').outerHTML = `<b class="fill">${esc(a[0])}</b>`;
+    await verdict(got === good, { right: `<span lang="de">${esc(w.de)}</span>`, en: w.en, a: w.a, who, why: esc(why || '') }); return alive(r) ? got === good : undefined;
+  },
   /* connect the pairs: German and meaning, or with ear: sound and word */
   async match(r, p, { ws, ear, top }) {
     const L = shuffle(ws), R = shuffle(ws); let sel = null, left = ws.length, miss = 0;

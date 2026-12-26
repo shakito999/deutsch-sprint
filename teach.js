@@ -10,8 +10,12 @@ const built = w => { const a = artOf(w.de), n = bare(w.de), cut = n.length - w.e
 const kind = (L, x) => `<section class="kind ${x.art}"><h2>${CH(VOICE[x.art], 'face')}<span class="art ${x.art}" lang="de">${x.art}</span> <span>${rich(x.name)}</span></h2>${x.words.map(i => { const w = L.words[i]; return `<div class="kw"><img src="img/${w.pic}" alt="">${P(w.a, 1, '', w.s)}<p><b>${built(w)}</b><small>${esc(w.en)}</small></p></div>`; }).join('')}</section>`;
 /* things with an order, like the days: a list with the first n places filled */
 const row = (L, n = 99) => `<ol class="setl${L.set.wide ? ' wide' : ''}">${L.set.items.map((x, i) => i < n ? `<li><i lang="de">${esc(x.short)}</i>${P(x.a, 1, '', x.s)}<b lang="de"><span class="w" data-w="${esc(x.de)}">${esc(x.de)}</span></b><small>${esc(x.en)}</small></li>` : `<li class="none"><i lang="de">${esc(x.short)}</i><span></span><small>${esc(x.en)}</small></li>`).join('')}</ol>`;
+/* a letter and its sound: a word with the plain letter, a word with the dots, the letter in colour */
+const lit = (x, l) => { const i = x.de.indexOf(l); return `<span class="w" lang="de" data-w="${esc(x.de)}">${esc(x.de.slice(0, i))}<b class="lt">${esc(l)}</b>${esc(x.de.slice(i + l.length))}</span>`; };
+const duo = u => `<div class="box vs">${u.words.map(x => `<div class="kw"><i lang="de" class="${x.l === u.l ? 'on' : ''}">${esc(x.l)}</i>${P(x.a, 1, '', x.s)}<p><b>${lit(x, x.l)}</b><small>${esc(x.en)}</small></p></div>`).join('')}</div>`;
+const letters = l => `<div class="threes snd3">${l.map(u => { const x = u.words.find(y => y.l === u.l); return `<button data-play="${x.a}" data-rate="1" data-who="${x.s}"><b lang="de">${esc(u.l)}</b><span lang="de">${esc(x.de)}</span></button>`; }).join('')}</div>`;
 /* everything the lesson taught, on one page */
-const sum = L => L.rules.map(u => kind(L, u)).join('') + (L.set ? row(L) : '') + L.words.filter((w, i) => !L.rules.some(u => u.words.includes(i)) && !artOf(w.de) && !L.set?.items.some(x => x.de === w.de)).map(w => LINE({ a: w.a, de: w.de, en: w.en, s: w.s })).join('') + (L.lines || []).filter(x => !x.once).map(x => LINE(x)).join('');
+const sum = L => (L.sounds ? letters(L.sounds) : '') + L.rules.map(u => kind(L, u)).join('') + (L.set ? row(L) : '') + L.words.filter((w, i) => !L.rules.some(u => u.words.includes(i)) && !artOf(w.de) && !L.set?.items.some(x => x.de === w.de)).map(w => LINE({ a: w.a, de: w.de, en: w.en, s: w.s })).join('') + (L.lines || []).filter(x => !x.once).map(x => LINE(x)).join('');
 /* our own texts: *Tag* is a German word inside an English sentence, and an ending like -ung stays in one piece */
 export const rich = t => esc(t).replace(/(^|\s)(-[a-zäöü]+)/g, '$1<span class="nb">$2</span>').replace(/\*(.+?)\*/g, '<b lang="de">$1</b>');
 const paras = t => t.map(x => `<p>${rich(x)}</p>`).join('');
@@ -25,6 +29,7 @@ const SHOW = {
   line: (L, x) => [`<h1>${rich(x.h)}</h1>${TELL(x.s, paras(x.t))}<div class="box">${LINE(x.line)}</div><p>${rich(x.after)}</p>`, [x.line]],
   rule: (L, x) => { const u = L.rules[x.r]; return [`<h1>${rich(x.h)}</h1><p class="sign ${u.art}">${CH(VOICE[u.art], 'bust', 'happy')}<span><b lang="de">${u.art}</b>${rich(u.name)}</span></p>${paras(x.t)}`, []]; },
   word: (L, x) => { const w = L.words[x.w], u = L.rules.find(y => y.words.includes(x.w)); const g = artOf(w.de); return [`<div class="meet"><p class="rt ${g || ''}">${g ? `<span class="art ${g}" lang="de">${g}</span> ` : ''}${rich(u?.name || w.label)}</p><img class="pic" src="img/${w.pic}" alt=""><div class="row one">${P(w.a, 1, '', w.s)}<span class="big">${built(w)}</span></div><p class="en2">${esc(w.en)}${w.say ? `<small class="snd">${esc(w.say)}</small>` : ''}</p><p>${rich(w.tip)}</p></div>${TELL(w.s, LINE({ a: w.xa, de: w.ex_de, en: w.ex_en, s: w.s }))}`, [{ a: w.a, s: w.s }, { a: w.xa, s: w.s }]]; },
+  sound: (L, x) => { const u = L.sounds[x.i]; return [`<h1>${rich(u.h)}</h1><div class="mouth"><img src="img/${u.pic}" alt=""><div>${paras(u.t)}</div></div>${duo(u)}`, u.words]; },
   group: (L, x) => [`<h1>${rich(x.h)}</h1>${kind(L, L.rules[x.r])}<p>${rich(L.rules[x.r].short.replace(/^It (is|ends in) (.+), so it is (.+)\.$/, (_, v, y, z) => `${v === 'is' ? `Is it ${y}?` : `Does it end in ${y}?`} Then it is *${z}*.`))}</p>`, L.rules[x.r].words.map(i => L.words[i])],
   all: (L, x) => [`<h1>${rich(x.h)}</h1>${paras(x.t)}${sum(L)}`, []],
   set: (L, x) => [`<h1>${rich(x.h)}</h1>${paras(x.t)}${row(L, x.n)}`, L.set.items.slice(0, x.n)],
@@ -49,7 +54,8 @@ export async function teach(r, L, u) {
 const pickOf = l => l[Math.random() * l.length | 0];
 const MAKE = {
   pairs: (L, x, ws) => pairs(shuffle(x.w.map(i => ws[i])), x.ear, x.top),
-  ear: (L, x, ws) => ({ t: 'ear', ...ws[pickOf(x.w)], pool: L.words }),
+  ear: (L, x, ws) => ({ t: 'ear', ...ws[pickOf(x.w)], pool: x.pool ? x.pool.map(i => ws[i].w) : L.words }),
+  letter: (L, x, ws) => { const y = L.letters[pickOf(x.of)]; return { t: 'letter', ...ws[y.w], at: y.at, a: y.a, why: y.why }; },
   row: (L, x) => ({ t: 'row', set: L.set, help: x.help, top: x.top, ks: L.set.items.map(y => `w:${y.card}`) }),
   when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: y.top || 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, en: y.en || w.en, xa: w.a, s: w.s, why: y.why } }; },
   gaps: (L, x) => dragGaps(shuffle(x.of.map(i => L.gaps[i])), x.help),

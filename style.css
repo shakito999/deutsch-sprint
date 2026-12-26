@@ -315,6 +315,7 @@ mark{background:none;color:inherit;text-decoration:underline wavy 2px var(--hot)
 .gms>:only-child{grid-column:1/-1}
 .kb .bask.slot{min-height:0}.kb .tipl{min-height:0;margin:.3rem 0 0}
 @media(prefers-reduced-motion:reduce){.got i,.slot.bad{animation:none}.slot.bad{outline:3px solid var(--noink)}}
+.mouth{display:flex;align-items:center;gap:1rem}.mouth img{width:clamp(5rem,26vw,8rem);height:auto;flex:none}.mouth p{margin:.35rem 0}.vs{padding:.4rem 1rem}.vs .kw i{flex:none;width:2.3rem;font:750 2rem/1 Bricolage,Figtree,sans-serif;text-align:center;color:var(--soft)}.vs .kw i.on,.lt{color:var(--hot)}.vs .kw b{font-size:1.25rem}.snd3 button{--c:var(--hot)}.snd3 span{font-weight:600}.hole{margin:.4rem 0}.hole .gap{min-width:1.2em}.short .hole{margin:.1rem 0}.short .stage:has(+.hole){margin:.2rem 0}.short .stage:has(+.hole) .ch.full{width:4rem}.short .stage:has(+.hole) .play{width:4.2rem;height:4.2rem}.short .mouth img{width:4.2rem}
 .kw .play{background:var(--bg)}.kw .play.now{background:var(--go)}
 /* a small screen: the picture stands next to the word, so the sentence is seen without scrolling */
 .short .teach .meet,.kb .teach .meet,.short.teach .meet,.kb.teach .meet{display:grid;grid-template-columns:1fr auto;column-gap:.6rem;align-items:center}
