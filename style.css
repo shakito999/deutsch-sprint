@@ -201,7 +201,7 @@ button.me{border:0;background:none;padding:0;display:flex;flex-direction:column;
 
 /* stories page and play page */
 .bookh{position:relative;display:flex;align-items:flex-end;width:100%;min-height:clamp(15rem,calc(var(--vh,100dvh)*.42),23rem);border:0;border-radius:26px;overflow:hidden;padding:0;text-align:left;background:#141a3d;color:#f6f7ff;isolation:isolate;margin:.6rem 0}
-.bookh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.bookh:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 20%,rgba(14,18,48,.92) 72%)}.bookh .cap{display:block;width:100%;padding:1.1rem}.bookh b{display:block;font:750 1.8rem/1.08 Bricolage,Figtree,sans-serif;margin-bottom:.35rem}.bookh .start{margin-top:.9rem}
+.bookh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 8%;z-index:-2}.bookh:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 20%,rgba(14,18,48,.92) 72%)}.bookh .cap{display:block;width:100%;padding:clamp(1.1rem,17vh,7.5rem) 1.1rem 1.1rem}.bookh b{display:block;font:750 1.8rem/1.08 Bricolage,Figtree,sans-serif;margin-bottom:.35rem}.bookh .start{margin-top:.9rem}
 .lh h3{font-size:1.05rem;margin:1.1rem 0 .1rem}
 .gms{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:.8rem 0 1rem}.gm{position:relative;border:0;border-radius:22px;min-height:9.6rem;padding:.9rem;text-align:left;display:flex;color:#fff;align-items:flex-start}.gm .tx{position:relative;z-index:1;display:block}.gm .pz{position:absolute;inset:0;overflow:hidden;border-radius:inherit}.gm b{display:block;font:700 1.2rem/1.12 Bricolage,Figtree,sans-serif}.gm small{display:block;line-height:1.25;margin-top:.25rem;font-size:.86rem}
 .gm .ch{position:absolute;right:-.3rem;bottom:-.7rem;width:6.8rem}.g1{background:#a81a52}.g2{background:#1a4aad}.g3{background:#5b3aa6}.g4{background:#0f6339}.gm:active{transform:scale(.98)}
@@ -252,12 +252,12 @@ mark{background:none;color:inherit;text-decoration:underline 4px var(--go);text-
 
 /* little height left, usually because the keyboard is open */
 .kb .pic{height:4.6rem;border-radius:14px;margin-bottom:.4rem}.kb .emo,.kb .emo.mini{font-size:2.3rem;margin:0}.kb .big{font-size:1.2rem}.kb .mid2{font-size:1.1rem}.kb .ask{font-size:1.08rem;margin:.1rem 0 .3rem}.kb .tell{margin:.2rem 0 .5rem}.kb .tell .ch.full{width:3.4rem}.kb .tell .bub{margin-bottom:.2rem;padding:.45rem .8rem}
-.kb .foot{flex-direction:row;padding-top:.4rem;padding-bottom:.4rem}.kb .foot .btn{flex:1 1 0;min-height:2.9rem;padding:.3rem .6rem}.kb .foot .go{order:0}.kb .foot.chatbar,.kb .foot.panel{flex-direction:column;gap:.3rem}.kb .foot.panel{max-height:calc(var(--vh,100dvh) - 5.5rem);overflow-y:auto;overscroll-behavior:contain}.kb .foot.panel .btn{flex:none}
+.kb .foot{flex-direction:row;padding-top:.4rem;padding-bottom:.4rem}.kb .foot .btn{flex:1 1 0;min-height:2.9rem;padding:.3rem .6rem}.kb .foot .go{order:0}.kb .foot.chatbar{flex-direction:column;gap:.3rem}.kb .foot.panel{flex-flow:row wrap;align-items:center;gap:.3rem}.kb .foot.panel>:not(.btn){flex:1 0 100%}.kb .foot.panel{max-height:calc(var(--vh,100dvh) - 5.5rem);overflow-y:auto;overscroll-behavior:contain}
 .kb .top{min-height:2.8rem;padding-top:.1rem;padding-bottom:.1rem}.kb .stage{margin:.3rem 0}.kb .stage .ch.full{width:3.4rem}.kb .play.xl{width:3.6rem;height:3.6rem}.kb .play.xl .i{width:1.7rem;height:1.7rem}.kb h1{font-size:1.4rem}.kb .tabs button{min-height:2.7rem}.kb input{min-height:3.1rem}.kb .keys{margin-top:.4rem}.kb .keys button{min-height:2.6rem}
 .kb .ch.full{width:6.4rem}.kb .scene{min-height:12.5rem}.kb .cast.n2 .ch.full{width:6.4rem}.kb .cast.n3 .ch.full{width:5.6rem}.kb .bookh{min-height:12rem}
-@media(max-width:385px){.round{width:3.1rem;height:3.1rem}.say{gap:.4rem}.chatbar .chips{gap:.35rem}.chatbar .chips button{padding:.3rem .6rem}.tell .ch.full{width:4.7rem}.gm .ch{width:5.8rem}.gm b{font-size:1.08rem}.lb{width:7.2rem}.arts .ch{width:3.6rem}}
-@media(min-width:860px){.foot.panel{flex-direction:row;flex-wrap:wrap;align-items:center}.foot.panel .vd,.foot.panel .ans,.foot.panel>.why{flex:1 0 100%}.foot.panel .btn{flex:1 1 0}.gms{grid-template-columns:repeat(4,1fr)}.main .in{max-width:42rem}.pathp .main .in{max-width:30rem}.foot .duo{flex:1 1 0}}
-@media(min-width:860px) and (max-width:1050px){.gms{grid-template-columns:1fr 1fr}}
+@media(max-width:385px){.find .i{left:.7rem}.find input{padding-left:2.5rem;padding-right:.5rem}.round{width:3.1rem;height:3.1rem}.say{gap:.4rem}.chatbar .chips{gap:.35rem}.chatbar .chips button{padding:.3rem .6rem}.tell .ch.full{width:4.7rem}.gm .ch{width:5.8rem}.gm b{font-size:1.08rem}.lb{width:7.2rem}.arts .ch{width:3.6rem}}
+@media(min-width:640px){.foot.panel{flex-direction:row;flex-wrap:wrap;align-items:center}.foot.panel .vd,.foot.panel .ans,.foot.panel>.why{flex:1 0 100%}.foot.panel .btn{flex:1 1 0}}
+@media(min-width:860px){.main .in{max-width:42rem}.pathp .main .in{max-width:30rem}.foot .duo{flex:1 1 0}}
 /* a wide, low window: two columns instead of endless scrolling */
 @media(orientation:landscape) and (max-height:480px) and (min-width:640px){.in{max-width:44rem}.foot{max-width:46rem;flex-direction:row}.foot .btn{flex:1 1 0}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}.dots i,.rec.on,.round.on,.foot.panel,.opt.bad{animation:none!important}.breath{animation-timing-function:steps(4)}}
@@ -270,7 +270,7 @@ mark{background:none;color:inherit;text-decoration:underline 4px var(--go);text-
 /* a half figure ends where its box ends, so it never hangs over what is below */
 .ch.bust{clip-path:inset(-30% -30% 0 -30%)}
 .vd b small{display:block;font-size:.85rem;font-weight:600;opacity:.85;line-height:1.2}
-.forms{font-weight:600;margin:.2rem 0 .6rem}.forms .play{width:2.6rem;height:2.6rem}
+.row.forms{font-weight:600;margin:.2rem 0 .6rem}.forms .play{width:2.6rem;height:2.6rem}
 .meet .why{margin:0 0 .9rem}
 .scene .say .nm{color:var(--ink);opacity:.85}.scene .say .soft{color:color-mix(in srgb,var(--ink) 84%,var(--say))}
 .anon svg{display:block;width:100%;height:auto;fill:var(--rail)}
@@ -296,4 +296,4 @@ mark{background:none;color:inherit;text-decoration:underline wavy 2px var(--hot)
 @media(prefers-reduced-motion:reduce){.mc{transition:none}.pairs .opt.new{animation:none}}
 /* why an article changed, and short lessons over the page */
 .whyart{margin:.7rem 0 0;padding:.7rem .85rem;border-radius:14px;background:color-mix(in srgb,currentColor 9%,transparent)}.whyart p{margin:0;font-size:.98rem;line-height:1.5}.whyart .btn{margin-top:.55rem}.whyart .art{padding:.05em .4em}
-#sheet.tall{max-height:86vh}#sheet .read{padding-bottom:.4rem}#sheet .read h2{margin:.4rem 0 .1rem;font-size:1.4rem}.say1{display:flex;gap:.7rem;align-items:flex-start;margin:.8rem 0}.say1>:first-child{flex:0 0 3rem;width:3rem;height:3rem}.say1 p{margin:0;line-height:1.5}#sheet [data-shut]{width:100%;position:sticky;bottom:0;margin-top:.8rem}
+#sheet.tall{max-height:86vh}#sheet .read{padding-bottom:.4rem}#sheet .read h2{margin:.4rem 0 .1rem;font-size:1.4rem}.say1{display:flex;gap:.7rem;align-items:flex-start;margin:.8rem 0}.say1>:first-child{flex:0 0 3rem;width:3rem;height:3rem}.say1 p{margin:0;line-height:1.5}#sheet [data-shut]{width:100%;position:sticky;bottom:0;margin-top:.8rem;z-index:1;box-shadow:0 4px 0 var(--gedge),0 6px 0 1.15rem var(--face)}

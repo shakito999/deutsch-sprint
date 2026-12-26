@@ -57,7 +57,7 @@ export async function connect(r) {
     if (!sel || sel.j === j) { sel?.b.classList.remove('sel'); if (sel?.b === b) sel = null; else { sel = { j, i, b, x }; b.classList.add('sel'); } continue; }
     const ok = sel.x === x || sel.x.w.en === x.w.en && sel.x.w.de === x.w.de, two = [[j, i, b], [sel.j, sel.i, sel.b]]; sel = null;
     for (const [, , y] of two) { y.classList.remove('sel', 'bad'); if (ok) { y.classList.add('ok'); y.disabled = true; } else { y.offsetWidth; y.classList.add('bad'); } }
-    if (!ok) { miss++; continue; } left--; meet(x.k); score(1); if (j) play(x.w.a, 1, owner(x.w)); $('.top .bar i').style.width = (N - left) / N * 100 + '%';
+    if (!ok) { miss++; continue; } left--; meet(x.k); score(1); $('.top .bar i').style.width = (N - left) / N * 100 + '%';
     for (const [j, i, y] of two) free[j].push([i, y]);
     /* new words come two at a time, so the board does not give the pair away */
     if (free[0].length > 1 || left <= rows && bag.length) { const m = Math.min(free[0].length, bag.length), nw = bag.splice(0, m); await sleep(350); if (!alive(r)) return; [0, 1].forEach(j => { const slots = free[j].splice(0, m); shuffle(nw).forEach((x, t) => { const [i, y] = slots[t]; side[j][i] = x; y.innerHTML = label(x, j); y.classList.remove('ok', 'sel'); y.classList.add('new'); y.disabled = false; setTimeout(() => y.classList.remove('new'), 400); }); }); }
@@ -73,7 +73,7 @@ export async function memory(r) {
     const a = await press(); if (!alive(r)) return; if (a === 'stop') { save(); return; } const i = +a.slice(1); if (up.length === 2) { up.forEach(y => flip(y, 0)); up = []; } if (up.includes(i) || el(i).classList.contains('ok')) continue;
     flip(i, 1); up.push(i); if (!C[i].side) play(C[i].x.w.a, 1, owner(C[i].x.w)); if (up.length < 2) continue; tries++;
     const [p, q] = up.map(y => C[y]); if (p.x !== q.x) continue; /* two wrong cards stay open until the next tap: no hurry */
-    up.forEach(y => { el(y).classList.add('ok'); el(y).disabled = true; }); up = []; left--; meet(p.x.k); score(2); if (C[i].side) play(p.x.w.a, 1, owner(p.x.w)); $('.top .bar i').style.width = (l.length - left) / l.length * 100 + '%';
+    up.forEach(y => { el(y).classList.add('ok'); el(y).disabled = true; }); up = []; left--; meet(p.x.k); score(2); $('.top .bar i').style.width = (l.length - left) / l.length * 100 + '%';
   }
   save(); await sleep(900); return alive(r) ? { say: `All six pairs in ${tries} tries.` } : undefined;
 }
