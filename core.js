@@ -35,7 +35,7 @@ export async function sync() {
   if (syncing || !localStorage.dsPass) return; syncing = true;
   try {
     for (let i = 0; i < 3; i++) {
-      const r = await api('get'); S = merge(S, r.data || {}); rev = r.rev; localStorage.ds = JSON.stringify(S);
+      const r = await api('get'); S = merge(S, r.data || {}); rev = r.rev; fold(); localStorage.ds = JSON.stringify(S);
       if (!dirty) break; dirty = false;
       try { rev = (await api('put', { rev, data: S })).rev; localStorage.dsDirty = '0'; break; } catch (e) { dirty = true; if (e.status !== 409) throw e; }
     }
@@ -105,14 +105,23 @@ export const meet = (k, make) => { const c = S.cards[k]; if (c || make) S.cards[
 export const canWrite = (k, de) => { const m = met(k); return m >= WRITE || (m >= 10 && bare(de).length <= 5); }; // short words may be written a little earlier
 /* a card climbs only when it is due, so practising a word five times in one lesson does not count as five days */
 export function grade(k, ok, extra) { const c = S.cards[k] || { b: 0 }; if (ok && c.b > 0 && c.due > Date.now() && !extra) return; const b = ok ? Math.min(c.b + 1, GAP.length - 1) : 0; S.cards[k] = stamp({ ...c, ...extra, m: mOf(S.cards[k]), b, due: Date.now() + GAP[b] * 864e5 * (b > 1 ? .9 + Math.random() * .2 : 1), miss: (c.miss || 0) + (ok ? 0 : 1) }); save(); }
-export const due = () => Object.entries(S.cards).filter(([, c]) => c.due <= Date.now()).sort((a, b) => a[1].due - b[1].due).map(([k]) => k);
+/* one word, one card: when a newer lesson teaches a word of an old unit, the old card hands everything it earned to the card of that lesson.
+   The old one stays in the record with `to`, so nothing is lost and no list shows the word twice */
+export const cards = () => Object.entries(S.cards).filter(([, c]) => !c.to);
+let SAME = {};
+export function fold(m) {
+  if (m) SAME = m; let n = 0;
+  for (const [old, k] of Object.entries(SAME)) { const o = S.cards[old], c = S.cards[k]; if (!o || o.to) continue; const top = c && c.b > o.b ? c : o; S.cards[k] = stamp({ ...o, ...c, b: top.b, due: top.due, m: Math.max(mOf(o), mOf(c)), miss: Math.max(o.miss || 0, c?.miss || 0) }); S.cards[old] = stamp({ ...o, to: k }); n++; }
+  if (n) save(); return n;
+}
+export const due = () => cards().filter(([, c]) => c.due <= Date.now()).sort((a, b) => a[1].due - b[1].due).map(([k]) => k);
 export async function cardOf(k) {
   if (k.startsWith('x:')) { const f = S.fixes[k.slice(2)]; return f && { fix: f, de: f.right }; }
   if (k.startsWith('d:')) { const c = S.cards[k]; return c?.de && { de: c.de, en: c.en, pl: c.pl, emoji: '📝' }; }
   const [u, i] = k.slice(2).split('.'); return (await load(u)).words[i];
 }
 export function addFixes(list) { let n = 0; for (const f of list || []) { if (!f?.wrong || !f?.right || f.wrong.trim() === f.right.trim()) continue; const id = f.right.trim().slice(0, 120); S.fixes[id] = stamp({ wrong: String(f.wrong).slice(0, 200), right: id, why: String(f.why || '').slice(0, 240) }); S.cards['x:' + id] = stamp({ b: 0, due: Date.now() + 6e5 }); n++; } if (n) save(); return n; }
-export async function known(n) { const o = []; for (const [k] of Object.entries(S.cards).filter(([k]) => k.startsWith('w:')).sort((a, b) => b[1].t - a[1].t).slice(0, n)) try { o.push((await cardOf(k)).de); } catch { } return o.join(', ') || 'basic A1 words'; }
+export async function known(n) { const o = []; for (const [k] of cards().filter(([k]) => k.startsWith('w:')).sort((a, b) => b[1].t - a[1].t).slice(0, n)) try { o.push((await cardOf(k)).de); } catch { } return o.join(', ') || 'basic A1 words'; }
 
 /* ---------- comparing answers ---------- */
 export const norm = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[’'`]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();

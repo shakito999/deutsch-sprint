@@ -1,6 +1,6 @@
 // What happens inside a step: scenes, words, patterns, reading, writing, talking, case workshops, checks and exams.
 // Every step gets (r, L, u, st) = run, data file, unit, step and returns true when it was finished.
-import { $, S, met, FIXRULES, addFixes, api, ask, artOf, audio, bare, esc, known, load, mic, norm, one, play, recStart, save, say, score, shuffle, sleep, stamp, toast } from './core.js';
+import { $, S, met, FIXRULES, addFixes, api, ask, artOf, audio, bare, cards, esc, known, load, mic, norm, one, play, recStart, save, say, score, shuffle, sleep, stamp, toast } from './core.js';
 import { ICON } from './icons.js';
 import { actor, alive, app, B, CH, closeSheet, DE, face, FIELD, fine, focusIn, G, gloss, item, lookup, ready, seenIn, KEYB, KEYS, LINE, NAME, out, P, press, screen, TELL, tile, verdict, wait } from './ui.js';
 import { byEar, dragGaps, drags, keyOf, line, owner, pairs, review, session, task, weakest, whyArt } from './engine.js';
@@ -150,7 +150,7 @@ export async function talk(r, role, who = 'wanda', L = null) {
 }
 async function external(r, role) {
   const cur = lessonNow(), weak = [];
-  for (const [k, c] of Object.entries(S.cards).filter(([k, c]) => k.startsWith('w:') && c.miss > 1).slice(0, 25)) try { const [u, i] = k.slice(2).split('.'); weak.push((await load(u)).words[i].de); } catch { }
+  for (const [k, c] of cards().filter(([k, c]) => k.startsWith('w:') && c.miss > 1).slice(0, 25)) try { const [u, i] = k.slice(2).split('.'); weak.push((await load(u)).words[i].de); } catch { }
   const fixes = Object.values(S.fixes).sort((a, b) => b.t - a.t).slice(0, 10).map(f => `- "${f.wrong}" should be "${f.right}"`).join('\n');
   const text = `You are my German conversation partner and coach. Use voice if I do.
 
@@ -323,7 +323,7 @@ async function answer(r, x, lvl, p) {
 /* ---------- small extra sessions ---------- */
 /* der, die, das with the nouns you have met */
 export async function articles(r, n = 12) {
-  const ws = []; for (const [k] of shuffle(Object.entries(S.cards).filter(([k]) => k[0] === 'w'))) { if (ws.length >= n) break; try { const [u, i] = k.slice(2).split('.'), w = (await load(u)).words[i]; if (artOf(w.de) && !/Plural/.test(w.de)) ws.push(w); } catch { } }
+  const ws = []; for (const [k] of shuffle(cards().filter(([k]) => k[0] === 'w'))) { if (ws.length >= n) break; try { const [u, i] = k.slice(2).split('.'), w = (await load(u)).words[i]; if (artOf(w.de) && !/Plural/.test(w.de)) ws.push(w); } catch { } }
   if (!alive(r)) return; const s = await session(r, shuffle(ws).map(w => ({ t: 'article', w }))); return s && { got: s.good, n: s.n };
 }
 /* sentences from the workshops that were already done */

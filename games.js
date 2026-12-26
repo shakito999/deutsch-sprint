@@ -1,5 +1,5 @@
 // The word box: a dictionary of everything learned, and two games with these words.
-import { $, S, bare, cardOf, esc, load, meet, met, norm, play, save, score, shuffle, sleep, WRITE } from './core.js';
+import { $, S, bare, cardOf, cards, esc, load, meet, met, norm, play, save, score, shuffle, sleep, WRITE } from './core.js';
 import { ICON } from './icons.js';
 import { alive, app, B, begin, CH, deep, dict, gender, hint, press, screen } from './ui.js';
 import { drags, owner, pairs, session, task, weakest } from './engine.js';
@@ -8,7 +8,7 @@ import { drags, owner, pairs, session, task, weakest } from './engine.js';
 const KIND = [['all', 'All'], ['new', 'New'], ['grow', 'Growing'], ['can', 'I can write it']], kind = m => m >= WRITE ? 'can' : m < 5 ? 'new' : 'grow', low = t => bare(t).toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss');
 export function mine() {
   const o = [], seen = new Set(); for (const [de, en, pl, a, k] of dict().L) if (k && S.cards[k] && !seen.has(k)) { seen.add(k); o.push({ de, en, pl, a, k }); }
-  for (const [k, c] of Object.entries(S.cards)) if (k[0] === 'd' && c.de) o.push({ de: c.de, en: c.en, pl: c.pl, a: c.a, k });
+  for (const [k, c] of cards()) if (k[0] === 'd' && c.de) o.push({ de: c.de, en: c.en, pl: c.pl, a: c.a, k });
   return o.map(x => ({ ...x, m: met(x.k), s: low(x.de) })).sort((a, b) => a.s < b.s ? -1 : 1);
 }
 export async function book(start, next) {

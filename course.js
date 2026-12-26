@@ -1,6 +1,6 @@
 // The course: stations, their items, what is done and what comes next.
 // Item ids: l5 lesson, t1 taught lesson (rules and a few words), p3 word pack, b7 book chapter, s4 fairy tale, g2 case workshop, c3 station check, eA1 exam
-import { S, day, due, load, save, stamp } from './core.js';
+import { S, cards, day, due, fold, load, save, stamp } from './core.js';
 
 export let C = { lessons: [], teach: [], tales: [], packs: [], book: [], cases: [], exams: [], stations: [] };
 export const LEVELS = ['A1', 'A2', 'B1', 'B2'];
@@ -8,7 +8,7 @@ export const STEPS = [['listen', 'Watch the scene'], ['words', 'Learn the words'
 export const ALOUD = ['speak', 'talk'];
 const TALE = [['read', 'Read the story'], ['words', 'Learn the new words'], ['tr', 'Translate it']], units = {};
 export async function loadCourse() {
-  C = await load('course');
+  C = await load('course'); fold(C.same);
   const add = (id, u) => units[id] = { id, kind: id[0], n: id.slice(1), ...u };
   for (const x of C.lessons) add('l' + x.id, { title: x.title_de, en: x.title_en, level: x.level, pic: x.pic, cast: x.cast, steps: STEPS.map(([s, t]) => ({ k: `${x.id}.${s}`, s, t })) });
   for (const x of C.packs) add('p' + x.id, { title: x.title_de, en: x.title_en, level: x.level, emoji: x.emoji, pic: x.pic, cast: x.cast, words: x.n, steps: [...Array(x.rounds)].map((_, i) => ({ k: `p${x.id}.${i + 1}`, s: 'round', i, t: `Words ${i * 6 + 1} to ${i + 1 === x.rounds ? x.n : i * 6 + 6}` })).concat({ k: `p${x.id}.0`, s: 'scene', t: 'The scene' }) });
@@ -46,4 +46,4 @@ export const canSkip = id => id[0] !== 'l' && id[0] !== 'b';
 export function skip(id) { for (const x of units[id].steps) if (!S.done[x.k]) S.done[x.k] = stamp({ skip: 1 }); save(); }
 export const pic = u => u.pic ? `img/${u.pic}` : '';
 /* honest numbers */
-export const wordCount = () => { const c = Object.entries(S.cards).filter(([k]) => k[0] === 'w' || k[0] === 'd'); return { met: c.length, stick: c.filter(([, x]) => x.b > 2).length }; };
+export const wordCount = () => { const c = cards().filter(([k]) => k[0] === 'w' || k[0] === 'd'); return { met: c.length, stick: c.filter(([, x]) => x.b > 2).length }; };

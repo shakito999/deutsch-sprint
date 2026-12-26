@@ -1,5 +1,5 @@
 // The five pages, everything behind them, and the flow from one step to the next.
-import { $, S, api, artOf, audio, bare, cardOf, clock, day, due, esc, grade, load, minutes, nextTitle, norm, one, play, points, say, save, score, set, shuffle, sleep, stamp, sync, title, TITLES, toast } from './core.js';
+import { $, S, api, artOf, audio, bare, cardOf, cards, clock, day, due, esc, grade, load, minutes, nextTitle, norm, one, play, points, say, save, score, set, shuffle, sleep, stamp, sync, title, TITLES, toast } from './core.js';
 import { ICON } from './icons.js';
 import { actor, alive, app, B, begin, CH, DE, deep, dict, G, gender, item, leave, LINE, loadDict, NAME, NAV, out, P, press, screen, TELL, TICK, tile, wait, WHO } from './ui.js';
 import { dragGaps, line, review, session, task, X } from './engine.js';
@@ -53,14 +53,14 @@ const BIG = (act, who, t, s, cls) => `<button class="gm ${cls}" data-act="${act}
 
 /* ---------- today ---------- */
 const HI = [['Schön, dass du da bist.', 'Nice that you are here.']];
-const hello = () => { const h = new Date().getHours(); return h < 11 && h > 3 ? 'Guten Morgen' : h < 18 && h > 3 ? 'Guten Tag' : 'Guten Abend'; };
+const hello = () => { const h = new Date().getHours(); const i = h < 11 && h > 3 ? 0 : h < 18 && h > 3 ? 1 : 2; return S.done['t3.teach'] || S.done['1.words'] ? `<h1 lang="de">${['Guten Morgen', 'Guten Tag', 'Guten Abend'][i]}</h1>` : `<h1>${['Good morning', 'Good day', 'Good evening'][i]}</h1>`; }; // German as soon as the greetings were taught
 const tog = (act, on, icon, t) => `<button class="tog" data-act="${act}" aria-pressed="${!!on}">${ICON[on ? 'check' : icon]}<span>${t}</span></button>`;
 function lineFor(who) { const l = (FUN.hello || []).filter(x => x.s === who && (LEVELS.indexOf(x.level) <= LEVELS.indexOf(level()))); if (!l.length) return { de: HI[0][0], en: HI[0][1], s: who }; const d = Math.floor(Date.now() / 36e5); return l[d % l.length]; }
 NAV.home = () => {
   const r = page(), n = next(), u = n.id && unit(n.id), w = waiting(), q = S.settings.quiet, who = pal(), l = lineFor(who), st = station(), i = u ? u.steps.indexOf(n.step) : -1, many = u && u.steps.length > 1;
   const days = Object.keys(S.days).filter(d => minutes(d) >= 1 && d !== day()).sort(), gap = days.length ? Math.round((new Date(day()) - new Date(days.at(-1))) / 864e5) : 0;
-  screen(`<header class="hi"><div><h1 lang="de">${hello()}</h1><p class="soft">${gap > 2 && !minutes(day()) ? 'Good to see you again. Nothing is lost.' : `${esc(st.city)}, station ${st.n} of ${C.stations.length}`}</p></div><button class="me" data-act="me" aria-label="Your profile">${CH(who, 'face')}<span>${points()}</span></button></header>
-  <div class="scene today">${st.pic ? `<img class="bg" src="img/${st.pic}" alt="">` : ''}<div class="bub say l"><div class="row one">${P(l.a, 1, '', who)}<span class="st big mid2" lang="de" data-en="${esc(l.en)}" ${l.a ? `data-a="${l.a}"` : ''}>${G(l.de)}</span></div></div><div class="cast n1">${CH(who, 'full', low() ? 'sleep' : 'happy')}</div></div>
+  screen(`<header class="hi"><div>${hello()}<p class="soft">${gap > 2 && !minutes(day()) ? 'Good to see you again. Nothing is lost.' : `${esc(st.city)}, station ${st.n} of ${C.stations.length}`}</p></div><button class="me" data-act="me" aria-label="Your profile">${CH(who, 'face')}<span>${points()}</span></button></header>
+  <div class="scene today">${st.pic ? `<img class="bg" src="img/${st.pic}" alt="">` : ''}<div class="bub say l"><div class="row one">${P(l.a, 1, '', who)}<span class="st big mid2" lang="de" data-en="${esc(l.en)}" ${l.a ? `data-a="${l.a}"` : ''}>${G(l.de)}</span></div>${level() === 'A1' && l.en ? `<p class="soft small">${esc(l.en)}</p>` : ''}</div><div class="cast n1">${CH(who, 'full', low() ? 'sleep' : 'happy')}</div></div>
   <button class="hero" data-act="go"><span class="art0">${u?.emoji ? `<span class="emo">${u.emoji}</span>` : ICON[u ? n.step.s : n.type] || ICON.listen}</span><span class="cap"><b>${u ? esc(u.title) : n.type === 'review' ? 'Bring back old words' : 'Talk with somebody'}</b><span class="sub">${u ? `${esc(label(n))}` : esc(label(n))}</span>${many ? `<span class="segs" role="img" aria-label="Step ${i + 1} of ${u.steps.length}">${u.steps.map((s, j) => `<i class="${j === i ? 'now' : has(s.k) ? 'on' : ''}"></i>`).join('')}</span>` : ''}</span><span class="start">${ICON.play}Start</span></button>
   <div class="pair">${tog('low', low(), 'moon', 'Low energy')}${tog('quiet', q, 'mute', "Can't talk")}</div>
   ${low() || q ? `<p class="soft small">${low() ? 'Short steps and nothing heavy today. ' : ''}${q ? 'Speaking steps are saved for later.' : ''}</p>` : ''}
@@ -69,11 +69,11 @@ NAV.home = () => {
   (async () => { for (; ;) { const a = await press(); if (!alive(r)) return; if (a === 'go') return start(n); if (a === 'mix') return start({ run: quick }); if (a === 'free') return start({ run: friends }); if (a === 'ear') return PAGE.ear(); if (a === 'later') return start(laterTask(w[0])); if (a === 'low') { set({ low: low() ? '' : day() }); return NAV.home(); } if (a === 'quiet') { set({ quiet: !S.settings.quiet }); return NAV.home(); } } })();
 };
 /* the games and the mix only use words that were taught, so they open after the first few */
-const enough = () => Object.keys(S.cards).filter(k => k[0] === 'w').length > 3;
+const enough = () => cards().map(([k]) => k).filter(k => k[0] === 'w').length > 3;
 /* ten small things from everything seen so far */
 async function quick(r) {
-  const it = [], keys = Object.keys(S.cards).filter(k => k[0] === 'w'), pool = [], from = s => { const l = C.lessons.filter(x => has(`${x.id}.${s}`)); return l.length ? load(String(one(l).id)) : null; };
-  for (const k of shuffle(keys).sort((a, b) => S.cards[a].due - S.cards[b].due).slice(0, 8)) try { pool.push([await cardOf(k), k]); } catch { }
+  const it = [], keys = cards().map(([k]) => k).filter(k => k[0] === 'w'), pool = [], from = s => { const l = C.lessons.filter(x => has(`${x.id}.${s}`)); return l.length ? load(String(one(l).id)) : null; };
+  for (const k of shuffle(keys).sort((a, b) => S.cards[a].due - S.cards[b].due)) { if (pool.length > 7) break; try { const w = await cardOf(k); if (w && !pool.some(x => norm(x[0].de) === norm(w.de))) pool.push([w, k]); } catch { } }
   const words = pool.map(x => x[0]), B1 = await from('build'), G1 = await from('pattern'); if (!alive(r)) return;
   let last = ''; for (const [w, k] of pool.slice(0, 6)) { const x = task(w, k, words, last); last = x.t; it.push(x); }
   if (B1) it.push({ t: 'order', q: one(B1.build) }); if (G1) it.push(cloze(one(G1.gaps), G1.gaps)); const g = C.cases.filter(x => has(`g${x.id}.go`)); if (g.length) it.push({ t: 'cloze', q: { ...one((await load('g' + one(g).id)).items), keep: true, ask: 'Which one fits?' } });
@@ -153,7 +153,7 @@ NAV.grammar = async () => {
   const r = page(), lv = gl || level(), all = points4(lv), now = gl && gl !== level() ? null : [...all].reverse().find(x => x.on) || all[0], f = Object.keys(S.fixes).length;
   screen(`<h1>Grammar</h1><p class="soft">Short lessons, two minutes each. They also come by themselves on your path, always before you need them.</p>
   ${now ? `<button class="hero dict" data-act="u${now.id}"><span class="art0">${ICON.cases}</span><span class="cap"><b>${esc(now.t)}</b><span class="sub">${now.on ? 'The last one you learned. Read it again' : 'The first one'}</span></span></button>` : ''}
-  ${GMS(BIG('art', 'berta', 'der, die, das', has('t1.teach') ? 'With nouns you know' : 'The first short lesson', 'g1'), C.cases.some(x => has(`g${x.id}.go`)) ? BIG('drill', 'dachs', 'The right form', 'Sentences you know', 'g2') : '')}
+  ${GMS(BIG('art', 'berta', 'der, die, das', has('t1.teach') ? 'With nouns you know' : 'A short lesson first', 'g1'), C.cases.some(x => has(`g${x.id}.go`)) ? BIG('drill', 'dachs', 'The right form', 'Sentences you know', 'g2') : '')}
   ${item('tables', tile('pattern'), 'All forms in one table', 'To look something up')}${item('fixes', tile('dictation'), 'My mistakes', 'Collected from writing and talking', f ? `<span class="cnt">${f}</span>` : '')}
   <h2>All lessons</h2><div class="lv" role="tablist">${LEVELS.map(v => `<button data-act="v${v}" role="tab" aria-selected="${v === lv}" class="${v === lv ? 'on' : ''}">${v}</button>`).join('')}</div>${all.map(x => item('u' + x.id, tile(x.id[0] !== 'l' ? 'cases' : 'pattern'), esc(x.t), esc(x.s), x.on ? TICK : '')).join('')}`, '', { tab: 'grammar' });
   if (NAV.grammar.y !== undefined) $('.body').scrollTop = NAV.grammar.y; NAV.grammar.y = undefined;

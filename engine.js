@@ -1,5 +1,5 @@
 // Exercises and the session runner. Every exercise returns true, false, or undefined when the learner left.
-import { $, S, api, ask, artOf, audio, bare, canWrite, cardOf, diff, due, esc, grade, listen, load, meet, met, mic, norm, one, play, recStart, same, save, score, shuffle, sleep, toast } from './core.js';
+import { $, S, api, ask, artOf, audio, bare, canWrite, cardOf, cards, diff, due, esc, grade, listen, load, meet, met, mic, norm, one, play, recStart, same, save, score, shuffle, sleep, toast } from './core.js';
 import { compare, heard, stt } from './speech.js';
 import { ICON } from './icons.js';
 import { alive, app, B, CH, DE, actor, face, fine, focusIn, G, gender, INPUT, KEYS, LINE, lookup, P, press, ready, screen, seenIn, send, TELL, verdict, wordsIn, hint } from './ui.js';
@@ -10,7 +10,7 @@ export const owner = w => w.s || VOICE[artOf(w.de)] || 'pieks';
 const LONG = t => t.length > 42 ? 'mid2' : '';
 
 /* the card of word i of a unit; a word that another lesson taught first keeps the card of that lesson */
-export const keyOf = (w, k) => w.k && !S.cards[k] ? w.k : k;
+export const keyOf = (w, k) => w.k || k;
 
 /* ---------- why is it der, die or das: endings that really help ---------- */
 // [ending, article, text, strong: worth naming when a word breaks the rule]
@@ -141,7 +141,7 @@ export const X = {
   /* put a row in order: tap the next one, or drag any of them to its place */
   async row(r, p, { set, help, top }) {
     const l = set.items, free = new Set(l.keys()); let miss = 0;
-    screen(`<h2 class="ask">${top}</h2><ol class="setl play1">${l.map((x, i) => `<li class="slot" data-act="s${i}"><i lang="de">${help ? esc(x.short) : i + 1}</i><b lang="de"></b><small>${help ? esc(x.en) : ''}</small></li>`).join('')}</ol><p class="tipl" aria-live="polite">${set.ask || 'Tap the first one, then the next.'}</p>`, `<div class="foot chipbar"><div class="tiles" lang="de">${shuffle([...l.keys()]).map(j => `<button class="chip" data-act="c${j}">${esc(l[j].de)}</button>`).join('')}</div></div>`, p);
+    screen(`<h2 class="ask">${top}</h2><ol class="setl play1${set.wide ? ' wide' : ''}">${l.map((x, i) => `<li class="slot" data-act="s${i}"><i lang="de">${help ? esc(x.short) : i + 1}</i><b lang="de"></b><small>${help ? esc(x.en) : ''}</small></li>`).join('')}</ol><p class="tipl" aria-live="polite">${set.ask || 'Tap the first one, then the next.'}</p>`, `<div class="foot chipbar"><div class="tiles" lang="de">${shuffle([...l.keys()]).map(j => `<button class="chip" data-act="c${j}">${esc(l[j].de)}</button>`).join('')}</div></div>`, p);
     const tip = app.querySelector('.tipl'), at = i => app.querySelector(`[data-act=s${i}]`); app.querySelectorAll('.chip').forEach(b => pull(b)); at(0).classList.add('now');
     while (free.size) {
       const a = await press(); if (!alive(r)) return; if (a[0] === 's') continue; const now = Math.min(...free), [j, i] = a[0] === 'd' ? a.slice(1).split('.').map(Number) : [+a.slice(1), now], c = app.querySelector(`[data-act=c${j}]`);
@@ -179,10 +179,10 @@ export const X = {
     $('.gap').outerHTML = `<b class="fill">${esc(q.answer)}</b>`; const ask = !ok && t && !q.why, a = await verdict(ok, { right: `<span lang="de">${esc(full)}</span>`, why: `${ok || !t || q.pick ? '' : `${wrote(t)} `}${q.why || ''}`, a: q.a, who, pts: 2 }, ask ? WHYBTN : ''); if (!alive(r)) return;
     if (a !== 'why') return ok; const fineToo = await whyMine(r, { en: `${q.en} Fill the gap: ${q.text}`, de: full }, q.text.replace('___', t)); return alive(r) ? ok || fineToo : undefined;
   },
-  /* a question with answers, first one is right. q: { q, a, de } */
+  /* a question with answers, first one is right. q: { q, a, de }, da: English question with German answers, pic: a picture above it */
   async quiz(r, p, { q }) {
-    const l = shuffle(q.a), good = l.indexOf(q.a[0]), de = q.de ? 'de' : 'en', hole = h => h.replace('___', '<span class="gap">&nbsp;</span>'); screen(`<h2 class="ask">${q.top || 'What happened?'}</h2>${q.s ? TELL(q.s, q.de ? hole(DE(q.q, 'big', 'p')) : `<p class="big">${esc(q.q)}</p>`, 'think', q.full ? 'gapq' : '') : q.de ? DE(q.q, 'big', 'p') : `<p class="big">${esc(q.q)}</p>`}${q.strip ? `<p class="strip" lang="de">${q.strip.map(t => `<i>${esc(t)}</i>`).join('')}</p>` : ''}${opts(l.map(t => q.de ? `<span>${G(t)}</span>` : `<span>${esc(t)}</span>`), '', de)}`, '', p);
-    const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got); if (q.full && $('.gap')) $('.gap').outerHTML = `<b class="fill">${esc(q.a[0])}</b>`; await verdict(got === good, { right: `<span lang="${de}">${esc(q.full || q.a[0])}</span>`, en: q.full && q.en, a: q.xa, who: q.s, why: esc(q.why || '') }); return alive(r) ? got === good : undefined;
+    const l = shuffle(q.a), good = l.indexOf(q.a[0]), de = q.de || q.da ? 'de' : 'en', hole = h => h.replace('___', '<span class="gap">&nbsp;</span>'); screen(`<h2 class="ask">${q.top || 'What happened?'}</h2>${q.pic ? `<img class="pic qp" src="img/${q.pic}" alt="">` : ''}${q.s ? TELL(q.s, q.de ? hole(DE(q.q, 'big', 'p')) : `<p class="big">${esc(q.q)}</p>`, 'think', q.full ? 'gapq' : '') : q.de ? DE(q.q, 'big', 'p') : `<p class="big">${esc(q.q)}</p>`}${q.strip ? `<p class="strip" lang="de">${q.strip.map(t => `<i>${esc(t)}</i>`).join('')}</p>` : ''}${opts(l.map(t => q.de || q.da ? `<span>${G(t)}</span>` : `<span>${esc(t)}</span>`), '', de)}`, '', p);
+    const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got); if (q.full && $('.gap')) $('.gap').outerHTML = `<b class="fill">${esc(q.a[0])}</b>`; await verdict(got === good, { right: `<span lang="${de}">${esc(q.full || q.a[0])}</span>`, en: (q.full || q.da) && q.en, a: q.xa, who: q.s, why: esc(q.why || '') }); return alive(r) ? got === good : undefined;
   },
   /* repeat a sentence aloud. q: { de, en, a, s, top } */
   async say(r, p, { q }) {
@@ -232,7 +232,7 @@ export const drags = (ws, sentences) => {
 /* gap sentences of a pattern as one drag screen */
 export const dragGaps = qs => ({ t: 'drag', top: 'Drag the words into the sentences', rows: qs.map(q => { const [a, b] = q.text.split('___'); return { html: `<p lang="de">${esc(a)}___${esc(b)}<small lang="en">${esc(q.en)}</small></p>`, text: q.answer, a: q.a, s: q.s, de: q.text.replace('___', q.answer) }; }) });
 /* learned words that were met least, for a warm-up and for the games */
-export async function weakest(n, not = '') { const ks = shuffle(Object.keys(S.cards).filter(k => k[0] === 'w' && !(not && k.startsWith(`w:${not}.`)))).sort((a, b) => met(a) - met(b)).slice(0, n), o = []; for (const k of ks) try { const w = await cardOf(k); if (w?.en && !o.some(x => norm(x.w.en) === norm(w.en) || x.w.de === w.de)) o.push({ w, k }); } catch { } return o; }
+export async function weakest(n, not = '') { const ks = shuffle(cards().map(([k]) => k).filter(k => k[0] === 'w' && !(not && k.startsWith(`w:${not}.`)))).sort((a, b) => met(a) - met(b)).slice(0, n), o = []; for (const k of ks) try { const w = await cardOf(k); if (w?.en && !o.some(x => norm(x.w.en) === norm(w.en) || x.w.de === w.de)) o.push({ w, k }); } catch { } return o; }
 /* a sentence to write when all its words are old friends, else tiles */
 export const line = q => ready(q.de) ? { t: 'write', q } : { t: 'order', q };
 export const byEar = (q, all) => { if (ready(q.de)) return { t: 'hear', q }; const has = norm(q.de).split(' '), ex = [...new Set(shuffle(all).filter(x => x !== q).flatMap(x => x.de.replace(/[.,!?…“„"]/g, '').split(' ')).filter(w => w && !has.includes(norm(w))))]; return { t: 'order', ear: 1, q, extra: ex.slice(0, 2) }; };
@@ -259,7 +259,7 @@ export async function session(r, items, { from = 0, all = 0, graded = true, onAn
 }
 /* cards that are due, each with an exercise that fits how well it sits */
 export async function review(r, n = 20) {
-  const ks = due().slice(0, n), ws = []; for (const k of ks) { try { const w = await cardOf(k); if (w) ws.push([w, k]); else grade(k, true); } catch { } } if (!alive(r)) return;
+  const ks = due().slice(0, n), ws = []; for (const k of ks) { try { const w = await cardOf(k); if (!w) grade(k, true); else if (w.fix || !ws.some(x => !x[0].fix && norm(x[0].de) === norm(w.de))) ws.push([w, k]); /* a word of two units: once per round */ } catch { } } if (!alive(r)) return;
   const pool = ws.map(x => x[0]).filter(w => !w.fix && w.en); if (pool.length < 8) for (const [, k] of ws) { const u = /^w:([^.]+)/.exec(k)?.[1]; if (u) { pool.push(...(await load(u)).words.filter((w, i) => S.cards[keyOf(w, `w:${u}.${i}`)])); break; } } if (pool.length < 8) pool.push(...(await weakest(8)).map(x => x.w)); if (!alive(r)) return; // wrong answers are only words that were taught
   let last = ''; const it = [], easy = ws.filter(([w, k]) => met(k) < 12 && w.en && !w.fix).map(([w, k]) => ({ w, k }));
   for (const [w, k] of ws) { const x = task(w, k, pool, last); last = x.t; it.push(x); }
