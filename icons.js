@@ -12,6 +12,7 @@ export const ICON = {
   x: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   play2: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h8a5 5 0 015 5v1.5a3 3 0 01-5.4 1.8L14.5 15h-5l-1.1 1.3A3 3 0 013 14.5V13a5 5 0 015-5zM8 10.5v3M6.5 12h3"/><circle class="f" cx="16" cy="12" r="1.2"/></svg>',
   hello: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11A3.5 3.5 0 0 1 21 7.500v6a3.500 3.500 0 0 1-3.500 3.500H12l-5 4v-4h-.5A3.500 3.500 0 0 1 3 13.500v-6A3.500 3.500 0 0 1 6.500 4z"/><path d="M8.500 11.500q3.500 3 7 0"/></svg>',
+  bye: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H6.500A2.500 2.500 0 0 0 4 6.500v11A2.500 2.500 0 0 0 6.500 20H13"/><path d="M10 12h10.500M16.500 7.500L21 12l-4.500 4.500"/></svg>',
   week: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8 14.5h3"/></svg>',
   cases: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/><circle cx="16" cy="8" r="4.5"/><circle cx="12" cy="15.5" r="4.5"/></svg>',
   exam: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l10 5-10 5L2 9zM6 11.5V16c1.6 1.6 3.6 2.4 6 2.4s4.400-.8 6-2.400v-4.500M22 9v5"/></svg>',

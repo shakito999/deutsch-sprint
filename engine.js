@@ -64,7 +64,7 @@ export const X = {
   /* connect the pairs: German and meaning, or with ear: sound and word */
   async match(r, p, { ws, ear, top }) {
     const L = shuffle(ws), R = shuffle(ws); let sel = null, left = ws.length, miss = 0;
-    screen(`<h2 class="ask">${top || (ear ? 'Connect sound and word' : 'Connect the pairs')}</h2><div class="pairs ${ear ? 'byear' : ''}"><div>${L.map((w, i) => `<button class="opt" data-act="l${i}" ${ear ? `aria-label="Sound ${i + 1}"` : ''}>${ear ? ICON.listen : gender(w.de)}</button>`).join('')}</div><div>${R.map((w, i) => `<button class="opt" data-act="r${i}">${ear ? `${gender(w.de)}<small>${esc(w.en)}</small>` : `<span>${w.emoji ? esc(w.emoji) + ' ' : ''}${esc(w.en)}</span>`}</button>`).join('')}</div></div>`, '', p);
+    screen(`<h2 class="ask">${top || (ear ? 'Tap a sound, then the word you hear' : 'Connect the pairs')}</h2><div class="pairs ${ear ? 'byear' : ''}"><div>${L.map((w, i) => `<button class="opt" data-act="l${i}" ${ear ? `aria-label="Sound ${i + 1}"` : ''}>${ear ? ICON.listen : gender(w.de)}</button>`).join('')}</div><div>${R.map((w, i) => `<button class="opt" data-act="r${i}">${ear ? `${gender(w.de)}<small>${esc(w.en)}</small>` : `<span>${w.emoji ? esc(w.emoji) + ' ' : ''}${esc(w.en)}</span>`}</button>`).join('')}</div></div>`, '', p);
     while (left) {
       const a = await press(); if (!alive(r)) return; const b = app.querySelector(`[data-act=${a}]`), w = (a[0] === 'l' ? L : R)[a.slice(1)];
       if (a[0] === 'l') play(w.a);
@@ -181,7 +181,7 @@ export const X = {
   },
   /* a question with answers, first one is right. q: { q, a, de }, da: English question with German answers, pic: a picture above it */
   async quiz(r, p, { q }) {
-    const l = shuffle(q.a), good = l.indexOf(q.a[0]), de = q.de || q.da ? 'de' : 'en', hole = h => h.replace('___', '<span class="gap">&nbsp;</span>'); screen(`<h2 class="ask">${q.top || 'What happened?'}</h2>${q.pic ? `<img class="pic qp" src="img/${q.pic}" alt="">` : ''}${q.s ? TELL(q.s, q.de ? hole(DE(q.q, 'big', 'p')) : `<p class="big">${esc(q.q)}</p>`, 'think', q.full ? 'gapq' : '') : q.de ? DE(q.q, 'big', 'p') : `<p class="big">${esc(q.q)}</p>`}${q.strip ? `<p class="strip" lang="de">${q.strip.map(t => `<i>${esc(t)}</i>`).join('')}</p>` : ''}${opts(l.map(t => q.de || q.da ? `<span>${G(t)}</span>` : `<span>${esc(t)}</span>`), '', de)}`, '', p);
+    const l = shuffle(q.a), good = l.indexOf(q.a[0]), de = q.de || q.da ? 'de' : 'en', hole = h => h.replace('___', '<span class="gap">&nbsp;</span>'); screen(`<h2 class="ask${q.da ? ' qs' : ''}">${q.top || 'What happened?'}</h2>${q.pic ? `<img class="pic qp" src="img/${q.pic}" alt="">` : ''}${q.s ? TELL(q.s, q.de ? hole(DE(q.q, 'big', 'p')) : `<p class="big">${esc(q.q)}</p>`, 'think', q.full ? 'gapq' : '') : q.de ? DE(q.q, 'big', 'p') : `<p class="big">${esc(q.q)}</p>`}${q.strip ? `<p class="strip" lang="de">${q.strip.map(t => `<i>${esc(t)}</i>`).join('')}</p>` : ''}${opts(l.map(t => q.de || q.da ? `<span>${G(t)}</span>` : `<span>${esc(t)}</span>`), '', de)}`, '', p);
     const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got); if (q.full && $('.gap')) $('.gap').outerHTML = `<b class="fill">${esc(q.a[0])}</b>`; await verdict(got === good, { right: `<span lang="${de}">${esc(q.full || q.a[0])}</span>`, en: (q.full || q.da) && q.en, a: q.xa, who: q.s, why: esc(q.why || '') }); return alive(r) ? got === good : undefined;
   },
   /* repeat a sentence aloud. q: { de, en, a, s, top } */

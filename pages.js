@@ -17,7 +17,7 @@ const page = o => { working = false; const r = begin(); return r; };
 const kept = new Set();
 async function keep(id) {
   if (!id || kept.has(id) || !navigator.serviceWorker?.controller || navigator.connection?.saveData || !navigator.onLine || /^[ce]/.test(id)) return; kept.add(id);
-  try { const t = JSON.stringify(await dataOf(unit(id))); for (const u of new Set([...[...t.matchAll(/"([0-9a-f]{14})"/g)].map(m => `a/${m[1]}.mp3`), ...[...t.matchAll(/"([0-9a-f]{10}[.]webp|t-[a-z]+[.]svg)"/g)].map(m => `img/${m[1]}`)])) await fetch(u); } catch { kept.delete(id); }
+  try { const t = JSON.stringify(await dataOf(unit(id))); for (const u of new Set([...[...t.matchAll(/"([0-9a-f]{14})"/g)].map(m => `a/${m[1]}.mp3`), ...[...t.matchAll(/"([0-9a-f]{10}[.]webp|t-[a-z-]+[.]svg)"/g)].map(m => `img/${m[1]}`)])) await fetch(u); } catch { kept.delete(id); }
 }
 const later = k => { S.later[k] = stamp({ open: true }); save(); };
 export async function start(t) {

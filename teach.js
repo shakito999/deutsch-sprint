@@ -11,7 +11,7 @@ const kind = (L, x) => `<section class="kind ${x.art}"><h2>${CH(VOICE[x.art], 'f
 /* things with an order, like the days: a list with the first n places filled */
 const row = (L, n = 99) => `<ol class="setl${L.set.wide ? ' wide' : ''}">${L.set.items.map((x, i) => i < n ? `<li><i lang="de">${esc(x.short)}</i>${P(x.a, 1, '', x.s)}<b lang="de"><span class="w" data-w="${esc(x.de)}">${esc(x.de)}</span></b><small>${esc(x.en)}</small></li>` : `<li class="none"><i lang="de">${esc(x.short)}</i><span></span><small>${esc(x.en)}</small></li>`).join('')}</ol>`;
 /* everything the lesson taught, on one page */
-const sum = L => L.rules.map(u => kind(L, u)).join('') + (L.set ? row(L) : '') + L.words.filter((w, i) => !L.rules.some(u => u.words.includes(i)) && !artOf(w.de) && !L.set?.items.some(x => x.de === w.de)).map(w => LINE({ a: w.a, de: w.de, en: w.en, s: w.s })).join('') + (L.lines || []).map(x => LINE(x)).join('');
+const sum = L => L.rules.map(u => kind(L, u)).join('') + (L.set ? row(L) : '') + L.words.filter((w, i) => !L.rules.some(u => u.words.includes(i)) && !artOf(w.de) && !L.set?.items.some(x => x.de === w.de)).map(w => LINE({ a: w.a, de: w.de, en: w.en, s: w.s })).join('') + (L.lines || []).filter(x => !x.once).map(x => LINE(x)).join('');
 /* our own texts: *Tag* is a German word inside an English sentence, and an ending like -ung stays in one piece */
 export const rich = t => esc(t).replace(/(^|\s)(-[a-zäöü]+)/g, '$1<span class="nb">$2</span>').replace(/\*(.+?)\*/g, '<b lang="de">$1</b>');
 const paras = t => t.map(x => `<p>${rich(x)}</p>`).join('');
@@ -51,7 +51,7 @@ const MAKE = {
   pairs: (L, x, ws) => pairs(shuffle(x.w.map(i => ws[i])), x.ear, x.top),
   ear: (L, x, ws) => ({ t: 'ear', ...ws[pickOf(x.w)], pool: L.words }),
   row: (L, x) => ({ t: 'row', set: L.set, help: x.help, top: x.top, ks: L.set.items.map(y => `w:${y.card}`) }),
-  when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = L.words[y.w]; return { t: 'quiz', k: ws[y.w].k, q: { top: 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => L.words[i].de)], da: 1, en: w.en, xa: w.a, s: w.s, why: y.why } }; },
+  when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, en: w.en, xa: w.a, s: w.s, why: y.why } }; },
   gaps: (L, x) => dragGaps(shuffle(x.of.map(i => L.gaps[i]))),
   next: (L, x) => { // what comes after it: with the row in sight, or from memory
     const l = L.set.items, i = Math.random() * l.length | 0, j = (i + 1) % l.length, no = shuffle(l.filter((y, z) => z !== i && z !== j)).slice(0, 2), f = (t, k) => t.replace('{0}', l[i][k]).replace('{1}', l[j][k]);
@@ -66,8 +66,8 @@ const byRules = (L, ws) => {
   return [pairs(one, 0, 'Connect word and meaning'), pairs(two, 0, 'Now the other ones'), sort(1), ...L.rules.map(x => ({ t: 'ear', ...ws[pickOf(x.words)], pool: L.words })), sort(0), drags(shuffle(one), 1), drags(shuffle(two), 1), pairs(shuffle(ws), 1)];
 };
 export async function practice(r, L, u) {
-  const ws = L.words.map((w, i) => ({ w, k: `w:${u.id}.${i}` }));
+  const own = L.words.map((w, i) => ({ w, k: `w:${u.id}.${i}` })), ws = [...own, ...(L.old || []).map(w => ({ w, k: w.k }))]; // words of an earlier lesson join in after the own ones
   if (Date.now() - (S.done[`${u.id}.teach`]?.t || 0) > 9e5) { screen(`<h1>Here they are again</h1><p>Take your time and listen. Then you practise exactly these.</p>${sum(L)}`, B('go', 'Practise', 'go'), { p: [0, 10], cls: 'teach' }); await press(); hush(); if (!alive(r)) return; }
-  const it = L.practice ? L.practice.flatMap(x => MAKE[x.k](L, x, ws)) : byRules(L, ws);
+  const it = L.practice ? L.practice.flatMap(x => MAKE[x.k](L, x, ws)) : byRules(L, own);
   return await session(r, it) && { say: L.used || `${L.words.length} words and ${L.rules.length} rules, and you used all of them.` };
 }
