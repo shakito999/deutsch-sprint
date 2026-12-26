@@ -57,7 +57,7 @@ export const X = {
   /* hear a word, choose what it was */
   async ear(r, p, { w, pool, top, why, abc }) {
     const l = shuffle([w, ...others(w, pool, x => x.de, 3)]), good = l.indexOf(w), who = owner(w); play(w.a, 1, who);
-    screen(`<h2 class="ask">${top || 'What do you hear?'}</h2><div class="stage">${CH(who, 'full')}${P(w.a, 1, 'xl', who)}</div>${opts(l.map(x => gender(x.de)), (l.length === 3 ? 'three' : 'two') + (abc ? ' abc' : ''))}`, '', p);
+    screen(`<h2 class="ask">${top || 'What do you hear?'}</h2><div class="stage">${CH(who, 'full')}${P(w.a, 1, 'xl', who)}</div>${opts(l.map(x => gender(x.de)), (l.length !== 3 ? 'two' : !abc && l.some(x => x.de.split(' ').some(y => y.length > 9)) ? '' : 'three') + (abc ? ' abc' : ''))}`, '', p);
     const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got);
     await verdict(got === good, { right: gender(w.de), en: w.en, a: w.a, who, why: got === good || !why ? '' : why(l[got]) }); return alive(r) ? got === good : undefined;
   },

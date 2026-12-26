@@ -21,7 +21,7 @@ const tiles = (L, of, cls = '') => `<div class="names ${cls}"${cols(of.length, c
 /* everything the lesson taught, on one page */
 const sum = L => (L.names ? [0, 1].map(v => tiles(L, !v && L.grid || L.teach.filter(x => x.k === 'names' && !x.wide === !v).flatMap(x => x.of), v ? 'wide' : 'mini')).join('') : '') + (L.sounds ? letters(L.sounds) : '') + L.rules.map(u => kind(L, u)).join('') + (L.set ? row(L) : '') + L.words.filter((w, i) => !L.rules.some(u => u.words.includes(i)) && !artOf(w.de) && !L.set?.items.some(x => x.de === w.de)).map(w => LINE({ a: w.a, de: w.de, en: w.en, s: w.s })).join('') + (L.lines || []).filter(x => !x.once).map(x => LINE(x)).join('');
 /* our own texts: *Tag* is a German word inside an English sentence, and an ending like -ung stays in one piece */
-export const rich = t => esc(t).replace(/(^|\s)(-[a-zäöü]+)/g, '$1<span class="nb">$2</span>').replace(/\*(.+?)\*/g, '<b lang="de">$1</b>');
+export const rich = t => esc(t).replace(/(^|[*\s])(-[a-zäöü]+)/g, '$1<span class="nb">$2</span>').replace(/\*(.+?)\*/g, '<b lang="de">$1</b>');
 const paras = t => t.map(x => `<p>${rich(x)}</p>`).join('');
 const arts = (l, who) => `<div class="threes">${l.map(x => `<button class="${x.de}" data-play="${x.a}" data-rate="1" data-who="${x.s}">${who ? CH(x.s, 'bust') : ''}<b lang="de">${x.de}</b></button>`).join('')}</div>`;
 
@@ -79,6 +79,7 @@ const MAKE = {
   letter: (L, x, ws) => { const y = L.letters[pickOf(x.of)]; return { t: 'letter', ...ws[y.w], at: y.at, a: y.a, why: y.why }; },
   row: (L, x) => ({ t: 'row', set: L.set, help: x.help, top: x.top, ks: L.set.items.map(y => `w:${y.card}`) }),
   when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: y.top || 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, en: y.en || w.en, xa: w.a, s: w.s, why: y.why } }; },
+  build: (L, x) => ({ t: 'order', q: L.lines[pickOf(x.of)] }), // put a sentence of the lesson together, word by word
   gaps: (L, x) => dragGaps(shuffle(x.of.map(i => L.gaps[i])), x.help),
   next: (L, x) => { // what comes after it: with the row in sight, or from memory
     const l = L.set.items, i = Math.random() * l.length | 0, j = (i + 1) % l.length, no = shuffle(l.filter((y, z) => z !== i && z !== j)).slice(0, 2), f = (t, k) => t.replace('{0}', l[i][k]).replace('{1}', l[j][k]);
