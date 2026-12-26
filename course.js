@@ -14,7 +14,7 @@ export async function loadCourse() {
   for (const x of C.packs) add('p' + x.id, { title: x.title_de, en: x.title_en, level: x.level, emoji: x.emoji, pic: x.pic, cast: x.cast, words: x.n, steps: [...Array(x.rounds)].map((_, i) => ({ k: `p${x.id}.${i + 1}`, s: 'round', i, t: `Words ${i * 6 + 1} to ${i + 1 === x.rounds ? x.n : i * 6 + 6}` })).concat({ k: `p${x.id}.0`, s: 'scene', t: 'The scene' }) });
   for (const x of C.tales) add(x.id, { title: x.title_de, en: x.title_en, level: x.level, pic: x.pic, words: x.n, after: x.after, steps: TALE.map(([s, t]) => ({ k: `${x.id}.${s}`, s, t })) });
   for (const x of C.book) add('b' + x.n, { title: x.title_de, en: x.title_en, level: x.level, pic: x.pic, words: x.w, steps: [{ k: `b${x.n}.read`, s: 'read', t: 'Read the chapter' }, { k: `b${x.n}.words`, s: 'words', t: 'Keep the best words' }] });
-  for (const x of C.teach || []) add(x.id, { title: x.title_de, en: x.title_en, level: x.level, cast: x.cast, words: x.n, rules: x.rules, icon: 'cases', steps: [{ k: `${x.id}.teach`, s: 'teach', t: 'Learn it' }, { k: `${x.id}.practice`, s: 'practice', t: 'Practise it' }] });
+  for (const x of C.teach || []) add(x.id, { title: x.title_de, en: x.title_en, level: x.level, cast: x.cast, words: x.n, rules: x.rules, icon: x.icon || 'cases', steps: [{ k: `${x.id}.teach`, s: 'teach', t: 'Learn it' }, { k: `${x.id}.practice`, s: 'practice', t: 'Practise it' }] });
   for (const x of C.cases) add('g' + x.id, { title: x.title_de, en: x.title_en, level: x.level, icon: 'cases', steps: [{ k: `g${x.id}.go`, s: 'case', t: 'Work it out' }] });
   for (const s of C.stations) {
     s.items = s.items.filter(i => units[i] || i[0] === 'c' || (i[0] === 'e' && C.exams.some(x => x.level === i.slice(1)))); s.id = s.n;

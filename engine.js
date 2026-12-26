@@ -138,6 +138,19 @@ export const X = {
     $('.gap').outerHTML = `<b class="fill">${esc(h)}</b>`; await verdict(ok, { right: gender(w.de), en: w.en, why: ok || !t ? '' : `Here it is <b lang="de">${esc(h)}</b>.`, tail: hint.note(w.ex_de, { w: h, de: w.de }), a: w.xa, who, pts: typed ? 3 : 2 }); return alive(r) ? ok : undefined;
   },
   /* word tiles in the right order. q: { de, en, alts, a, s } */
+  /* put a row in order: tap the next one, or drag any of them to its place */
+  async row(r, p, { set, help, top }) {
+    const l = set.items, free = new Set(l.keys()); let miss = 0;
+    screen(`<h2 class="ask">${top}</h2><ol class="setl play1">${l.map((x, i) => `<li class="slot" data-act="s${i}"><i lang="de">${help ? esc(x.short) : i + 1}</i><b lang="de"></b><small>${help ? esc(x.en) : ''}</small></li>`).join('')}</ol><p class="tipl" aria-live="polite">${set.ask || 'Tap the first one, then the next.'}</p>`, `<div class="foot chipbar"><div class="tiles" lang="de">${shuffle([...l.keys()]).map(j => `<button class="chip" data-act="c${j}">${esc(l[j].de)}</button>`).join('')}</div></div>`, p);
+    const tip = app.querySelector('.tipl'), at = i => app.querySelector(`[data-act=s${i}]`); app.querySelectorAll('.chip').forEach(b => pull(b)); at(0).classList.add('now');
+    while (free.size) {
+      const a = await press(); if (!alive(r)) return; if (a[0] === 's') continue; const now = Math.min(...free), [j, i] = a[0] === 'd' ? a.slice(1).split('.').map(Number) : [+a.slice(1), now], c = app.querySelector(`[data-act=c${j}]`);
+      c.classList.remove('bad'); if (i !== j) { miss++; c.offsetWidth; c.classList.add('bad'); tip.innerHTML = now ? `After <b lang="de">${esc(l[now - 1].de)}</b> comes <b lang="de">${esc(l[now].de)}</b>.` : set.first.replace(/\*(.+?)\*/g, '<b lang="de">$1</b>'); continue; }
+      free.delete(j); const li = at(j); li.classList.add('full'); li.querySelector('b').textContent = l[j].de; li.querySelector('small').textContent = l[j].en; c.disabled = true; c.classList.add('gone'); tip.textContent = ''; play(l[j].a, 1, l[j].s);
+      app.querySelector('.setl .now')?.classList.remove('now'); if (free.size) { const x = at(Math.min(...free)); x.classList.add('now'); x.scrollIntoView({ block: 'nearest' }); }
+    }
+    await sleep(900); if (!alive(r)) return; await verdict(true, { pts: 3, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
+  },
   async order(r, p, { q, ear, extra = [] }) {
     const words = [...q.de.split(' '), ...extra], mix = shuffle(words.map((_, j) => j)); let put = []; const who = q.s || 'pieks', tl = j => `<button data-act="t${j}" lang="de">${esc(words[j])}</button>`;
     if (ear) play(q.a, 1, who);
@@ -168,8 +181,8 @@ export const X = {
   },
   /* a question with answers, first one is right. q: { q, a, de } */
   async quiz(r, p, { q }) {
-    const l = shuffle(q.a), good = l.indexOf(q.a[0]), de = q.de ? 'de' : 'en'; screen(`<h2 class="ask">${q.top || 'What happened?'}</h2>${q.s ? TELL(q.s, q.de ? DE(q.q, 'big', 'p') : `<p class="big">${esc(q.q)}</p>`, 'think') : q.de ? DE(q.q, 'big', 'p') : `<p class="big">${esc(q.q)}</p>`}${opts(l.map(t => q.de ? `<span>${G(t)}</span>` : `<span>${esc(t)}</span>`), '', de)}`, '', p);
-    const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got); await verdict(got === good, { right: `<span lang="${de}">${esc(q.a[0])}</span>`, why: esc(q.why || '') }); return alive(r) ? got === good : undefined;
+    const l = shuffle(q.a), good = l.indexOf(q.a[0]), de = q.de ? 'de' : 'en', hole = h => h.replace('___', '<span class="gap">&nbsp;</span>'); screen(`<h2 class="ask">${q.top || 'What happened?'}</h2>${q.s ? TELL(q.s, q.de ? hole(DE(q.q, 'big', 'p')) : `<p class="big">${esc(q.q)}</p>`, 'think', q.full ? 'gapq' : '') : q.de ? DE(q.q, 'big', 'p') : `<p class="big">${esc(q.q)}</p>`}${q.strip ? `<p class="strip" lang="de">${q.strip.map(t => `<i>${esc(t)}</i>`).join('')}</p>` : ''}${opts(l.map(t => q.de ? `<span>${G(t)}</span>` : `<span>${esc(t)}</span>`), '', de)}`, '', p);
+    const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got); if (q.full && $('.gap')) $('.gap').outerHTML = `<b class="fill">${esc(q.a[0])}</b>`; await verdict(got === good, { right: `<span lang="${de}">${esc(q.full || q.a[0])}</span>`, en: q.full && q.en, a: q.xa, who: q.s, why: esc(q.why || '') }); return alive(r) ? got === good : undefined;
   },
   /* repeat a sentence aloud. q: { de, en, a, s, top } */
   async say(r, p, { q }) {

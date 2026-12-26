@@ -11,6 +11,7 @@ export const ICON = {
   back: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   x: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   play2: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h8a5 5 0 015 5v1.5a3 3 0 01-5.4 1.8L14.5 15h-5l-1.1 1.3A3 3 0 013 14.5V13a5 5 0 015-5zM8 10.5v3M6.5 12h3"/><circle class="f" cx="16" cy="12" r="1.2"/></svg>',
+  week: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8 14.5h3"/></svg>',
   cases: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/><circle cx="16" cy="8" r="4.5"/><circle cx="12" cy="15.5" r="4.5"/></svg>',
   exam: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l10 5-10 5L2 9zM6 11.5V16c1.6 1.6 3.6 2.4 6 2.4s4.400-.8 6-2.400v-4.500M22 9v5"/></svg>',
   joke: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M8 13.500a4.200 4.200 0 008 0zM8 9.500l1.500-.8M16 9.500l-1.500-.8"/></svg>',
