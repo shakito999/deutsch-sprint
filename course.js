@@ -4,7 +4,7 @@ import { S, day, due, load, save, stamp } from './core.js';
 
 export let C = { lessons: [], tales: [], packs: [], book: [], cases: [], exams: [], stations: [] };
 export const LEVELS = ['A1', 'A2', 'B1', 'B2'];
-export const STEPS = [['listen', 'Watch the scene'], ['words', 'Learn the words'], ['pattern', 'One pattern'], ['build', 'Build sentences'], ['dictation', 'Hear it, write it'], ['speak', 'Say it out loud'], ['write', 'Write something real'], ['talk', 'Have a conversation']];
+export const STEPS = [['listen', 'Watch the scene'], ['words', 'Learn the words'], ['pattern', 'The grammar in it'], ['build', 'Build sentences'], ['dictation', 'Hear it, write it'], ['speak', 'Say it out loud'], ['write', 'Write something real'], ['talk', 'Have a conversation']];
 export const ALOUD = ['speak', 'talk'];
 const TALE = [['read', 'Read the story'], ['words', 'Learn the new words'], ['tr', 'Translate it']], units = {};
 export async function loadCourse() {

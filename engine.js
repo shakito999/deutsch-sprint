@@ -1,7 +1,8 @@
 // Exercises and the session runner. Every exercise returns true, false, or undefined when the learner left.
-import { $, S, api, ask, artOf, audio, bare, cardOf, diff, due, esc, grade, listen, load, mic, norm, one, play, recStart, same, save, score, shuffle, sleep, toast } from './core.js';
+import { $, S, api, ask, artOf, audio, bare, canWrite, cardOf, diff, due, esc, grade, listen, load, meet, met, mic, norm, one, play, recStart, same, save, score, shuffle, sleep, toast } from './core.js';
+import { compare, heard, stt } from './speech.js';
 import { ICON } from './icons.js';
-import { alive, app, B, CH, DE, actor, face, fine, focusIn, G, gender, INPUT, KEYS, LINE, lookup, P, press, screen, TELL, verdict } from './ui.js';
+import { alive, app, B, CH, DE, actor, face, fine, focusIn, G, gender, INPUT, KEYS, LINE, lookup, P, press, ready, screen, seenIn, send, TELL, verdict, wordsIn, hint } from './ui.js';
 
 export const VOICE = { der: 'dachs', die: 'berta', das: 'murmel' }; // each gender has its own voice and colour
 export const owner = w => w.s || VOICE[artOf(w.de)] || 'pieks';
@@ -32,7 +33,7 @@ export const X = {
   /* a new word: hear it, see it, see it used */
   async meet(r, p, { w }) {
     const who = owner(w); play(w.a, 1, who);
-    screen(`<div class="meet">${face(w)}<div class="row one">${P(w.a, 1, '', who)}<span class="big">${gender(w.de)}</span></div><p class="en2">${esc(w.en)}${w.pl ? `<span class="soft"> plural ${esc(w.pl)}</span>` : ''}</p>${w.forms ? `<div class="row one forms">${P(w.fa, 1, 'sm', who)}${DE(w.forms)}</div>` : ''}${w.note ? `<p class="why">${esc(w.note)}</p>` : ''}</div>${TELL(who, LINE({ a: w.xa, de: w.ex_de, en: w.ex_en, s: who }))}`, B('go', 'Next', 'go'), p);
+    screen(`<div class="meet">${face(w)}<div class="row one">${P(w.a, 1, '', who)}<span class="big">${gender(w.de)}</span></div><p class="en2">${esc(w.en)}${w.pl ? `<span class="soft"> plural ${esc(w.pl)}</span>` : ''}</p>${w.forms ? `<div class="row one forms">${P(w.fa, 1, 'sm', who)}${DE(w.forms)}</div>` : ''}${w.note ? `<p class="why">${esc(w.note)}</p>` : ''}</div>${TELL(who, LINE({ a: w.xa, de: w.ex_de, en: w.ex_en, s: who }))}${hint.note(w.ex_de, { w: w.hit?.[0] || bare(w.de), de: w.de })}`, B('go', 'Next', 'go'), p);
     await press(); return alive(r) || undefined;
   },
   /* hear and read German, choose the meaning */
@@ -56,10 +57,10 @@ export const X = {
     const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got);
     await verdict(got === good, { right: gender(w.de), en: w.en, a: w.a, who }); return alive(r) ? got === good : undefined;
   },
-  /* five pairs */
-  async match(r, p, { ws }) {
+  /* connect the pairs: German and meaning, or with ear: sound and word */
+  async match(r, p, { ws, ear, top }) {
     const L = shuffle(ws), R = shuffle(ws); let sel = null, left = ws.length, miss = 0;
-    screen(`<h2 class="ask">Find the pairs</h2><div class="pairs"><div>${L.map((w, i) => `<button class="opt" data-act="l${i}">${gender(w.de)}</button>`).join('')}</div><div>${R.map((w, i) => `<button class="opt" data-act="r${i}"><span>${w.emoji ? esc(w.emoji) + ' ' : ''}${esc(w.en)}</span></button>`).join('')}</div></div>`, '', p);
+    screen(`<h2 class="ask">${top || (ear ? 'Connect sound and word' : 'Connect the pairs')}</h2><div class="pairs ${ear ? 'byear' : ''}"><div>${L.map((w, i) => `<button class="opt" data-act="l${i}" ${ear ? `aria-label="Sound ${i + 1}"` : ''}>${ear ? ICON.listen : gender(w.de)}</button>`).join('')}</div><div>${R.map((w, i) => `<button class="opt" data-act="r${i}">${ear ? `${gender(w.de)}<small>${esc(w.en)}</small>` : `<span>${w.emoji ? esc(w.emoji) + ' ' : ''}${esc(w.en)}</span>`}</button>`).join('')}</div></div>`, '', p);
     while (left) {
       const a = await press(); if (!alive(r)) return; const b = app.querySelector(`[data-act=${a}]`), w = (a[0] === 'l' ? L : R)[a.slice(1)];
       if (a[0] === 'l') play(w.a);
@@ -68,6 +69,21 @@ export const X = {
       if (ok) { left--; if (a[0] === 'r') play(w.a); } else miss++; sel = null;
     }
     await sleep(250); if (!alive(r)) return; await verdict(true, { pts: 2, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
+  },
+  /* drag every word to its place, or tap the word and then the place. rows: [{ html, text, say, a, s }], text is the word that belongs there */
+  async drag(r, p, { rows, top }) {
+    const chips = shuffle(rows.map((x, i) => i)), free = new Set(rows.map((_, i) => i)); let sel = -1, miss = 0;
+    screen(`<h2 class="ask">${top || 'Drag each word to its place'}</h2><div class="rows">${rows.map((x, i) => `<div class="drow">${x.html.replace('___', `<button class="slot" data-act="s${i}" aria-label="Empty place ${i + 1}"></button>`)}</div>`).join('')}</div>`, `<div class="foot chipbar"><div class="tiles" lang="de">${chips.map(j => `<button class="chip" data-act="c${j}">${rows[j].say || esc(rows[j].text)}</button>`).join('')}</div></div>`, p);
+    const pick = j => { sel = j; app.querySelectorAll('.chip').forEach(b => b.classList.toggle('sel', b.dataset.act === 'c' + j)); }; app.querySelectorAll('.chip').forEach(b => pull(b));
+    while (free.size) {
+      const a = await press(); if (!alive(r)) return; let j = sel, i;
+      if (a[0] === 'c') { j = +a.slice(1); if (sel === j) pick(-1); else { pick(j); if (rows[j].wa) play(rows[j].wa, 1, rows[j].s); } continue; }
+      if (a[0] === 'd') [j, i] = a.slice(1).split('.').map(Number); else i = +a.slice(1); if (!free.has(i)) continue; if (j < 0) { toast('Take a word from below first'); continue; }
+      const slot = app.querySelector(`[data-act=s${i}]`), chip = app.querySelector(`[data-act=c${j}]`);
+      if (rows[j].text === rows[i].text) { free.delete(i); slot.outerHTML = `<b class="fill">${rows[j].say || esc(rows[j].text)}</b>`; chip.disabled = true; chip.classList.add('gone'); pick(-1); play(rows[i].a, 1, rows[i].s); }
+      else { miss++; slot.classList.remove('bad'); slot.offsetWidth; slot.classList.add('bad'); pick(-1); }
+    }
+    await sleep(500); if (!alive(r)) return; await verdict(true, { pts: 2, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
   },
   /* der, die or das */
   async article(r, p, { w }) {
@@ -100,13 +116,14 @@ export const X = {
     const who = owner(w), q = `${G(parts[0])}<span class="gap">&nbsp;</span>${G(parts[1])}`, top = `<h2 class="ask">Which word is missing?</h2>${TELL(who, `<p class="st big ${LONG(w.ex_de)}" lang="de">${q}</p><p class="soft">${esc(w.ex_en)}</p>`)}`; let ok, t;
     if (typed) { screen(top + INPUT('Missing word'), B('go', 'Check', 'go'), p); focusIn(); await press(); if (!alive(r)) return; t = $('#in').value.trim(); ok = same(t, h, w.ex_de) || same(t, bare(w.de)); }
     else { const l = shuffle([h, ...others(w, pool.filter(x => x.hit?.length === 1), x => x.hit[0], 3).map(x => x.hit[0])]); screen(top + opts(l.map(esc), 'two'), '', p); const g = +(await press()).slice(1); if (!alive(r)) return; t = l[g]; ok = t === h; paint(l.indexOf(h), g); }
-    $('.gap').outerHTML = `<b class="fill">${esc(h)}</b>`; await verdict(ok, { right: gender(w.de), en: w.en, why: ok || !t ? '' : `Here it is <b lang="de">${esc(h)}</b>.`, a: w.xa, who, pts: typed ? 3 : 2 }); return alive(r) ? ok : undefined;
+    $('.gap').outerHTML = `<b class="fill">${esc(h)}</b>`; await verdict(ok, { right: gender(w.de), en: w.en, why: ok || !t ? '' : `Here it is <b lang="de">${esc(h)}</b>.`, tail: hint.note(w.ex_de, { w: h, de: w.de }), a: w.xa, who, pts: typed ? 3 : 2 }); return alive(r) ? ok : undefined;
   },
   /* word tiles in the right order. q: { de, en, alts, a, s } */
-  async order(r, p, { q }) {
-    const words = q.de.split(' '), mix = shuffle(words.map((_, j) => j)); let put = []; const who = q.s || 'pieks', tl = j => `<button data-act="t${j}" lang="de">${esc(words[j])}</button>`;
-    screen(`<h2 class="ask">Put the words in order</h2>${TELL(who, `<p class="big ${LONG(q.en)}">${esc(q.en)}</p>`)}<div class="tiles ans"></div><div class="tiles bank"></div>`, B('go', 'Check', 'go'), p);
-    const draw = () => { $('.ans').innerHTML = put.map(tl).join(''); $('.bank').innerHTML = mix.map(j => put.includes(j) ? `<span class="used">${esc(words[j])}</span>` : tl(j)).join(''); app.querySelector('.foot .go').disabled = put.length < words.length; };
+  async order(r, p, { q, ear, extra = [] }) {
+    const words = [...q.de.split(' '), ...extra], mix = shuffle(words.map((_, j) => j)); let put = []; const who = q.s || 'pieks', tl = j => `<button data-act="t${j}" lang="de">${esc(words[j])}</button>`;
+    if (ear) play(q.a, 1, who);
+    screen(`<h2 class="ask">${ear ? 'Tap what you hear' : q.wrong ? 'Repair this sentence' : 'Put the words in order'}</h2>${ear ? `<div class="stage">${CH(who, 'full')}${P(q.a, 1, 'xl', who)}<button class="btn sm" data-play="${q.a}" data-rate=".7" data-who="${who}">Slowly</button></div>` : TELL(who, q.wrong ? DE(q.wrong, 'big ' + LONG(q.wrong)) : `<p class="big ${LONG(q.en)}">${esc(q.en)}</p>`)}<div class="tiles ans"></div><div class="tiles bank"></div>`, B('go', 'Check', 'go'), p);
+    const draw = () => { $('.ans').innerHTML = put.map(tl).join(''); $('.bank').innerHTML = mix.map(j => put.includes(j) ? `<span class="used">${esc(words[j])}</span>` : tl(j)).join(''); app.querySelector('.foot .go').disabled = put.length < (extra.length ? 1 : words.length); };
     for (; ;) { draw(); const a = await press(); if (!alive(r)) return; if (a === 'go') break; const j = +a.slice(1); put = put.includes(j) ? put.filter(x => x !== j) : [...put, j]; }
     const t = put.map(j => words[j]).join(' '); return judge(r, q, t, 2, who);
   },
@@ -137,15 +154,17 @@ export const X = {
   },
   /* repeat a sentence aloud. q: { de, en, a, s, top } */
   async say(r, p, { q }) {
-    let blob, url, note = ''; const who = q.s || 'wanda'; play(q.a, 1, who);
+    let blob, url, note = '', look = 0; const who = q.s || 'wanda'; play(q.a, 1, who);
     for (; ;) {
       const on = !!mic.now;
-      screen(`<h2 class="ask">${q.top || 'Say it'}</h2>${TELL(who, `${DE(q.de, 'big ' + LONG(q.de), 'p')}<p class="soft">${esc(q.en || '')}</p>`, on ? 'listen' : 'idle')}<div class="stage">${P(q.a, 1, '', who)}<button class="play xl rec ${on ? 'on' : ''}" data-act="rec" aria-label="${on ? 'Stop recording' : 'Record yourself'}">${on ? ICON.stop : ICON.mic}</button>${url && !on ? `<button class="play" data-act="mine" aria-label="Hear myself">${ICON.listen}</button>` : '<span class="play ghost"></span>'}</div><p class="soft ctr">${on ? 'Recording. Tap the square when you finish.' : url ? 'Left is the original, right is you.' : 'Listen, then tap the microphone and copy the melody. Quiet is fine.'}</p>${note}`, B('go', 'Next', 'go') + (blob && !on ? B('check', 'Check my pronunciation') : ''), p); if (note) $('.body').scrollTop = 1e6;
+      screen(`<h2 class="ask">${q.top || 'Say it'}</h2>${TELL(who, `${DE(q.de, 'big ' + LONG(q.de), 'p')}<p class="soft">${esc(q.en || '')}</p>`, on ? 'listen' : 'idle')}<div class="stage">${P(q.a, 1, '', who)}<button class="play xl rec ${on ? 'on' : ''}" data-act="rec" aria-label="${on ? 'Stop recording' : 'Record yourself'}">${on ? ICON.stop : ICON.mic}</button>${url && !on ? `<button class="play" data-act="mine" aria-label="Hear myself">${ICON.listen}</button>` : '<span class="play ghost"></span>'}</div><p class="soft ctr">${on ? 'Recording. Tap the square when you finish.' : url ? 'Left is the original, right is you.' : 'Listen, then tap the microphone and copy the melody. Quiet is fine.'}</p><div id="heard" aria-live="polite">${note}</div>`, B('go', 'Next', 'go') + (blob && !on && look !== 2 ? stt.on() ? look ? B('tip', 'Give me a tip on the sound') : '' : B('get', 'Check if I was understood') : ''), p); if (note) $('.body').scrollTop = 1e6;
+      if (blob && !on && !look && stt.on()) { const b = blob; look = 1; $('#heard').innerHTML = '<p class="soft ctr">Checking what you said ...</p>'; heard(b).then(t => { const c = compare(q.de, t); if (c.level === 'clear') actor()?.mood('cheer', 2500); note = HEARD(c, t); }, () => { note = '<div class="box no"><p><b>I could not check this one.</b> Play yourself back and compare with the original.</p></div>'; }).then(() => { if (alive(r) && blob === b && !mic.now) send('again'); }); }
       const a = await press(); if (!alive(r)) return;
       if (a === 'go') { if (mic.now) await mic.now.stop(); if (blob) score(2); return true; }
-      if (a === 'rec') { audio.el.pause(); try { if (mic.now) { blob = await mic.now.stop(); url = URL.createObjectURL(blob); note = ''; } else { note = ''; await recStart(); } } catch { note = '<div class="box no"><p><b>The microphone is blocked.</b> Allow it in the browser settings for this page, or do this step later.</p></div>'; } }
+      if (a === 'rec') { audio.el.pause(); try { if (mic.now) { blob = await mic.now.stop(); url = URL.createObjectURL(blob); note = ''; look = 0; } else { note = ''; await recStart(); } } catch { note = '<div class="box no"><p><b>The microphone is blocked.</b> Allow it in the browser settings for this page, or do this step later.</p></div>'; } }
       if (a === 'mine') new Audio(url).play();
-      if (a === 'check') { const c = app.querySelector('[data-act=check]'); c.disabled = true; c.textContent = 'Listening ...'; try { const j = await listen(blob, q.de), ok = j.verdict === 'clear'; if (ok) actor()?.mood('cheer', 2500); note = `<div class="box ${ok ? 'ok' : 'no'}"><p><b>${{ clear: 'Clear. A German speaker would understand you.', almost: 'Almost there.', again: 'Try it once more.' }[j.verdict] || 'Checked.'}</b> I heard: ${esc(j.heard)}</p>${j.tip ? `<p>${esc(j.tip)}</p>` : ''}</div>`; } catch { note = '<div class="box no"><p><b>The AI did not answer.</b> Play yourself back and compare with the original.</p></div>'; } }
+      if (a === 'get') { if (!await stt.get(r, p)) { if (!alive(r)) return; note = '<p class="soft ctr">The checker is not on this device yet. You can go on without it.</p>'; } }
+      if (a === 'tip') { const c = app.querySelector('[data-act=tip]'); c.disabled = true; look = 2; c.textContent = 'Listening closely, up to 40 seconds'; const j = await Promise.race([listen(blob, q.de).catch(() => null), press().then(x => ({ x }))]); if (!alive(r)) return; if (j?.x === 'go') { score(2); return true; } note += j?.x ? '' : j ? `<div class="box"><p>${esc(j.tip || 'Nothing to improve here. It sounds clear.')}</p></div>` : '<div class="box no"><p><b>No tip this time.</b> The AI did not answer.</p></div>'; }
       if (!alive(r)) return;
     }
   }
@@ -166,16 +185,42 @@ async function whyMine(r, q, t) {
 /* ---------- a word climbs: recognise, spell, use, write from memory ---------- */
 const spell = w => { const b = bare(w.de); return b.length >= 3 && b.length <= 12 && !/[^A-Za-zÄÖÜäöüß]/.test(b); };
 export function task(w, k, pool, last = '') {
-  if (w.fix) return { t: 'type', w, k }; const b = S.cards[k]?.b || 0, big = pool.length > 3, h = w.hit?.length === 1;
-  const c = b < 2 ? [big && 'choose', big && 'pick', big && w.a && 'ear', artOf(w.de) && 'article'] : b === 2 ? [spell(w) && 'letters', big && h && pool.filter(x => x.hit?.length === 1).length > 3 && 'gap', artOf(w.de) && 'article'] : ['type', h && 'gapt', spell(w) && b < 4 && 'letters'];
-  const l = c.filter(Boolean), t = one(l.length > 1 ? l.filter(x => x !== last) : l) || 'type'; return t === 'gapt' ? { t: 'gap', typed: true, w, k, pool } : { t, w, k, pool };
+  const m = met(k); if (w.fix) return m >= 5 ? { t: 'type', w, k } : m % 2 || w.de.split(' ').length < 3 ? { t: 'quiz', k, q: { top: 'Which one is right?', q: '', a: [w.fix.right, w.fix.wrong], de: 1, why: w.fix.why } } : { t: 'order', k, q: { de: w.de, en: '', wrong: w.fix.wrong } };
+  const big = pool.length > 3, h = w.hit?.length === 1, n = w.ex_de?.split(' ').length, art = m > 1 && artOf(w.de) && 'article', gap = big && h && pool.filter(x => x.hit?.length === 1).length > 3 && 'gap', b = S.cards[k]?.b || 0;
+  const c = canWrite(k, w.de) ? ['type', h && 'gapt', spell(w) && b < 4 && 'letters'] : m < 5 ? ['choose', big && 'pick', big && w.a && 'ear', art] : m < 8 ? [big && 'pick', big && w.a && 'ear', gap, art] : [spell(w) && 'letters', gap, art, n > 2 && n < 9 && 'exo'];
+  const l = c.filter(Boolean), t = one(l.length > 1 ? l.filter(x => x !== last) : l) || 'choose'; if (t === 'exo') return { t: 'order', k, q: { de: w.ex_de, en: w.ex_en, a: w.xa, s: owner(w) } }; return t === 'gapt' ? { t: 'gap', typed: true, w, k, pool } : { t, w, k, pool };
 }
+/* several words on one screen. ws: [{ w, k }] */
+export const pairs = (ws, ear, top) => ({ t: 'match', ear: ear && ws.every(x => x.w.a), top, ws: ws.slice(0, 5).map(x => x.w), ks: ws.slice(0, 5).map(x => x.k) });
+export const drags = (ws, sentences) => {
+  const l = ws.slice(0, 5), s = sentences && l.filter(x => x.w.hit?.length === 1 && x.w.ex_de.length < 48 && cutAt(x.w.ex_de, x.w.hit[0])); const G2 = t => esc(t);
+  if (s?.length > 2) return { t: 'drag', top: 'Drag the words into the sentences', ks: s.map(x => x.k), rows: s.map(({ w }) => { const [a, b] = cutAt(w.ex_de, w.hit[0]); return { html: `<p lang="de">${G2(a)}___${G2(b)}<small lang="en">${esc(w.ex_en)}</small></p>`, text: w.hit[0], a: w.xa, wa: w.a, s: owner(w) }; }) };
+  return { t: 'drag', ks: l.map(x => x.k), rows: l.map(({ w }) => ({ html: `${face(w, 'mini')}<p class="en1">${esc(w.en)}</p>___`, text: w.de, say: gender(w.de), a: w.a, wa: w.a, s: owner(w) })) };
+};
+/* gap sentences of a pattern as one drag screen */
+export const dragGaps = qs => ({ t: 'drag', top: 'Drag the words into the sentences', rows: qs.map(q => { const [a, b] = q.text.split('___'); return { html: `<p lang="de">${esc(a)}___${esc(b)}<small lang="en">${esc(q.en)}</small></p>`, text: q.answer, a: q.a, s: q.s, de: q.text.replace('___', q.answer) }; }) });
+/* learned words that were met least, for a warm-up and for the games */
+export async function weakest(n, not = '') { const ks = shuffle(Object.keys(S.cards).filter(k => k[0] === 'w' && !(not && k.startsWith(`w:${not}.`)))).sort((a, b) => met(a) - met(b)).slice(0, n), o = []; for (const k of ks) try { const w = await cardOf(k); if (w?.en && !o.some(x => norm(x.w.en) === norm(w.en) || x.w.de === w.de)) o.push({ w, k }); } catch { } return o; }
+/* a sentence to write when all its words are old friends, else tiles */
+export const line = q => ready(q.de) ? { t: 'write', q } : { t: 'order', q };
+export const byEar = (q, all) => { if (ready(q.de)) return { t: 'hear', q }; const has = norm(q.de).split(' '), ex = [...new Set(shuffle(all).filter(x => x !== q).flatMap(x => x.de.replace(/[.,!?…“„"]/g, '').split(' ')).filter(w => w && !has.includes(norm(w))))]; return { t: 'order', ear: 1, q, extra: ex.slice(0, 2) }; };
+const HEARD = (c, t) => `<div class="box ${c.level === 'clear' ? 'ok' : 'no'}"><p><b>${{ clear: 'Clear. You were understood.', almost: 'Almost there.', again: 'Try it once more.', none: 'I heard nothing.' }[c.level]}</b> ${c.level === 'none' ? 'Come a little closer to the microphone.' : c.level === 'clear' ? '' : 'The underlined words were not clear yet.'}</p>${c.level === 'none' ? '' : `<p class="big mid2" lang="de">${c.words.map(x => x.ok ? esc(x.w) : `<mark>${esc(x.w)}</mark>`).join(' ')}</p>${c.level === 'clear' ? '' : `<p class="soft">Understood as: <span lang="de">${esc(t)}</span></p>`}`}</div>`;
+/* drag with a finger or the mouse; a short tap stays a tap */
+function pull(b) {
+  let x0, y0, g = null; const at = e => { const el = document.elementFromPoint(e.clientX, e.clientY - 14) || document.elementFromPoint(e.clientX, e.clientY); return el?.closest('.slot') || el?.closest('.drow')?.querySelector('.slot'); };
+  const end = e => { if (!g) return; const s = e.type === 'pointerup' && at(e); g.remove(); g = null; b.classList.remove('up'); app.querySelectorAll('.slot.over').forEach(s => s.classList.remove('over')); b.dataset.moved = 1; setTimeout(() => delete b.dataset.moved, 60); if (s) send(`d${b.dataset.act.slice(1)}.${s.dataset.act.slice(1)}`); };
+  b.addEventListener('pointerdown', e => { if (b.disabled) return; x0 = e.clientX; y0 = e.clientY; b.setPointerCapture(e.pointerId); });
+  b.addEventListener('pointermove', e => { if (x0 === undefined || !b.hasPointerCapture(e.pointerId)) return; if (!g) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 8) return; g = b.cloneNode(true); g.className = 'chip fly'; g.style.width = b.offsetWidth + 'px'; delete g.dataset.act; document.body.append(g); b.classList.add('up'); } g.style.transform = `translate(${e.clientX - b.offsetWidth / 2}px,${e.clientY - b.offsetHeight / 2 - 14}px)`; const s = at(e); app.querySelectorAll('.slot').forEach(y => y.classList.toggle('over', y === s)); });
+  for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, end); b.addEventListener('click', e => { if (b.dataset.moved) e.stopPropagation(); });
+}
+/* every exercise is a meeting with all words in it */
+function count(x) { const own = x.ks || (x.k ? [x.k] : []); own.forEach(k => meet(k, k[0] === 'w')); seenIn(x.w && !x.w.fix && /meet|gap/.test(x.t) ? x.w.ex_de : x.q?.de && x.q.de !== 1 && !x.q.a?.map ? x.q.de : x.q?.text ? x.q.text.replace('___', x.q.answer) : x.rows?.some(y => y.de) ? x.rows.map(y => y.de).join(' ') : '', own); }
 /* items: [{ t, k?, ...data }]. Wrong ones come back at the end until they are right (at most twice) */
 export async function session(r, items, { from = 0, all = 0, graded = true, onAnswer } = {}) {
   const q = items.map(x => ({ ...x, n: 0 })), N = () => Math.max(all, from + q.length); let i = 0, good = 0;
   while (i < q.length) {
     const x = q[i], ok = await X[x.t](r, [from + i, N()], x); if (!alive(r) || ok === undefined) return;
-    if (x.t !== 'meet') { if (graded && x.k && !x.n) grade(x.k, ok); if (!x.n) { onAnswer?.(x, ok); if (ok) good++; } if (!ok && x.n < 2 && x.again !== false) q.splice(Math.min(i + 4, q.length), 0, { ...x, n: x.n + 1 }); }
+    count(x); if (x.t === 'meet') save(); else { if (graded && x.k && !x.n) grade(x.k, ok); if (!x.n) { onAnswer?.(x, ok); if (ok) good++; } if (!ok && x.n < 2 && x.again !== false) q.splice(Math.min(i + 4, q.length), 0, { ...x, n: x.n + 1 }); }
     i++;
   }
   save(); return { good, n: items.filter(x => x.t !== 'meet').length };
@@ -184,8 +229,8 @@ export async function session(r, items, { from = 0, all = 0, graded = true, onAn
 export async function review(r, n = 20) {
   const ks = due().slice(0, n), ws = []; for (const k of ks) { try { const w = await cardOf(k); if (w) ws.push([w, k]); else grade(k, true); } catch { } } if (!alive(r)) return;
   const pool = ws.map(x => x[0]).filter(w => !w.fix && w.en); if (pool.length < 8) for (const [, k] of ws) { const u = /^w:([^.]+)/.exec(k)?.[1]; if (u) { pool.push(...(await load(u)).words); break; } }
-  let last = ''; const it = []; const easy = ws.filter(([w, k]) => (S.cards[k]?.b || 0) < 2 && w.en && !w.fix);
+  let last = ''; const it = [], easy = ws.filter(([w, k]) => met(k) < 12 && w.en && !w.fix).map(([w, k]) => ({ w, k }));
   for (const [w, k] of ws) { const x = task(w, k, pool, last); last = x.t; it.push(x); }
-  if (easy.length >= 5) it.unshift({ t: 'match', ws: easy.slice(0, 5).map(x => x[0]) });
+  if (easy.length > 2) it.unshift(pairs(easy)); if (easy.length > 7) it.splice(it.length >> 1, 0, pairs(easy.slice(5), 1)); if (easy.length > 4) it.push(drags(shuffle(easy), 1));
   return it.length ? session(r, it) : { good: 0, n: 0 };
 }

@@ -28,7 +28,7 @@ function merge(a, b) {
   return m;
 }
 export async function api(action, body = {}) {
-  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, pass: localStorage.dsPass, ...body }) });
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, pass: localStorage.dsPass, ...body }), signal: AbortSignal.timeout?.(action === 'listen' ? 50000 : 75000) });
   const j = await r.json().catch(() => ({ error: 'no answer' })); if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status }); return j;
 }
 export async function sync() {
@@ -73,9 +73,13 @@ export function play(id, rate = 1, who) {
 export function say(text) { return new Promise(res => { if (!window.speechSynthesis) return res(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE'; const v = speechSynthesis.getVoices().filter(v => v.lang.startsWith('de')); u.voice = v.find(v => /natural|online|google/i.test(v.name)) || v[0] || null; u.rate = .92; u.onend = u.onerror = res; speechSynthesis.speak(u); }); }
 export const mic = { now: null };
 export async function recStart() { const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); const r = new MediaRecorder(st), ch = []; r.ondataavailable = e => ch.push(e.data); r.start(); mic.now = { stop: () => new Promise(res => { r.onstop = () => { st.getTracks().forEach(t => t.stop()); mic.now = null; res(new Blob(ch, { type: r.mimeType })); }; r.stop(); }) }; }
-export async function toWav(blob) {
+/* the recording as plain samples, 16000 a second */
+export async function samples(blob) {
   const c = new (window.AudioContext || webkitAudioContext)(), b = await c.decodeAudioData(await blob.arrayBuffer()); c.close();
-  const o = new OfflineAudioContext(1, Math.ceil(b.duration * 16000), 16000), s = o.createBufferSource(); s.buffer = b; s.connect(o.destination); s.start(); const f = (await o.startRendering()).getChannelData(0);
+  const o = new OfflineAudioContext(1, Math.ceil(b.duration * 16000), 16000), s = o.createBufferSource(); s.buffer = b; s.connect(o.destination); s.start(); return (await o.startRendering()).getChannelData(0);
+}
+export async function toWav(blob) {
+  const f = await samples(blob);
   const v = new DataView(new ArrayBuffer(44 + f.length * 2)), w = (p, t) => [...t].forEach((x, i) => v.setUint8(p + i, x.charCodeAt(0)));
   w(0, 'RIFF'); v.setUint32(4, 36 + f.length * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, f.length * 2, true);
   f.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
@@ -95,7 +99,12 @@ export async function listen(blob, targetText) {
 
 /* ---------- cards ---------- */
 const GAP = [10 / 1440, 1, 3, 7, 16, 35, 80]; // days until a card comes back
-export function grade(k, ok, extra) { const c = S.cards[k] || { b: 0 }, b = ok ? Math.min(c.b + 1, GAP.length - 1) : 0; S.cards[k] = stamp({ ...c, ...extra, b, due: Date.now() + GAP[b] * 864e5 * (b > 1 ? .9 + Math.random() * .2 : 1), miss: (c.miss || 0) + (ok ? 0 : 1) }); save(); }
+/* m = how often a word was met anywhere: tapped, matched, heard, dragged, read in a sentence. Writing waits until WRITE meetings */
+export const WRITE = 12, OLD = [2, 4, 6, 9, 12, 14, 15], mOf = c => c ? c.m ?? OLD[c.b] ?? 15 : 0, met = k => mOf(S.cards[k]);
+export const meet = (k, make) => { const c = S.cards[k]; if (c || make) S.cards[k] = stamp({ ...(c || { b: 0, due: Date.now() + 864e5 }), m: mOf(c) + 1 }); };
+export const canWrite = (k, de) => { const m = met(k); return m >= WRITE || (m >= 10 && bare(de).length <= 5); }; // short words may be written a little earlier
+/* a card climbs only when it is due, so practising a word five times in one lesson does not count as five days */
+export function grade(k, ok, extra) { const c = S.cards[k] || { b: 0 }; if (ok && c.b > 0 && c.due > Date.now() && !extra) return; const b = ok ? Math.min(c.b + 1, GAP.length - 1) : 0; S.cards[k] = stamp({ ...c, ...extra, m: mOf(S.cards[k]), b, due: Date.now() + GAP[b] * 864e5 * (b > 1 ? .9 + Math.random() * .2 : 1), miss: (c.miss || 0) + (ok ? 0 : 1) }); save(); }
 export const due = () => Object.entries(S.cards).filter(([, c]) => c.due <= Date.now()).sort((a, b) => a[1].due - b[1].due).map(([k]) => k);
 export async function cardOf(k) {
   if (k.startsWith('x:')) { const f = S.fixes[k.slice(2)]; return f && { fix: f, de: f.right }; }

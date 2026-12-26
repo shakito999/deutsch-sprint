@@ -1,5 +1,6 @@
 // Line icons, drawn by hand on a 24 grid.
 export const ICON = {
+  pairs: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="7" r="2.4"/><circle cx="5" cy="17" r="2.4"/><circle cx="19" cy="7" r="2.4"/><circle cx="19" cy="17" r="2.4"/><path d="M7.4 7.6l9.2 8.8M7.4 16.4l9.2-8.8"/></svg>',
   play: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8 5v14a1 1 0 001.5.9l11-7a1 1 0 000-1.8l-11-7A1 1 0 008 5z"/></svg>',
   stop: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="6" y="6" width="12" height="12" rx="2"/></svg>',
   mic: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>',

@@ -1,5 +1,5 @@
 // Screens, buttons, characters on the screen, the word sheet and the answer panel.
-import { $, esc, S, TRACK, api, ask, audio, clock, grade, load, mic, norm, artOf, bare, play, save, say, score, toast } from './core.js';
+import { $, api, artOf, ask, audio, bare, clock, esc, grade, load, meet, mic, mOf, norm, play, S, save, say, score, toast, TRACK } from './core.js';
 import { ICON } from './icons.js';
 import { Puppet } from './cast.js';
 
@@ -7,7 +7,25 @@ export const app = $('#app'), root = document.documentElement;
 let run = 0, up = '';
 export const begin = () => ++run, alive = r => r === run;
 export const NAV = {}; // pages register themselves: name -> function
-const TABS = [['home', 'today', 'Today'], ['path', 'path', 'Path'], ['words', 'words', 'Words'], ['stories', 'story', 'Stories'], ['play', 'play2', 'Play']];
+const TABS = [['home', 'today', 'Today'], ['path', 'path', 'Path'], ['words', 'words', 'Words'], ['grammar', 'cases', 'Grammar'], ['stories', 'story', 'Stories']];
+
+function linkGermanText() {
+  for (const element of app.querySelectorAll('[lang="de"]')) {
+    if (element.parentElement.closest('[lang="de"]')) continue;
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const text = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (parent.closest('[lang]')?.lang === 'de' && !parent.closest('.w, textarea, script, style') && /[A-Za-zÄÖÜäöüß]/.test(node.data)) text.push(node);
+    }
+    if (!text.length) continue;
+    const template = document.createElement('template');
+    for (const node of text) {
+      template.innerHTML = G(node.data);
+      node.replaceWith(template.content.cloneNode(true));
+    }
+  }
+}
 
 /* ---------- one screen ----------
    o: [done, all] for a progress bar, or { p, back, tab, cls, first } */
@@ -21,7 +39,7 @@ export function screen(body, foot = '', o = null) {
     + (o.tab ? '<div class="main">' : '') + `<div class="body"><div class="in">${body}</div></div>` + (foot.startsWith('<div') ? foot : foot ? `<div class="foot">${foot}</div>` : '') + (o.tab ? '</div>' : '')
     + (o.tab ? `<nav class="tabs">${TABS.map(([a, i, t]) => `<button data-act="${a}" ${a === o.tab ? 'aria-current="page"' : ''}>${ICON[i]}<span>${t}</span></button>`).join('')}</nav>` : '');
   if (bar) { const i = app.querySelector('.top .bar i'); i.offsetWidth; i.style.width = pc + '%'; } screen.pc = bar ? pc : undefined;
-  app.querySelectorAll('textarea:not(.fix)').forEach(grow); mount();
+  linkGermanText(); app.querySelectorAll('textarea:not(.fix)').forEach(grow); mount();
 }
 export const grow = e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 4 + 'px'; };
 app.addEventListener('input', e => { if (e.target.matches('textarea:not(.fix)')) grow(e.target); });
@@ -116,15 +134,20 @@ export function lookup(word, sentence = '') {
   out.push(...hit(word)); if (word[0] !== l[0] && near[0] !== word) out.sort((a, b) => !!artOf(b[0]) - !!artOf(a[0])); // capital letter inside a sentence: noun first
   return [...new Set(out)].slice(0, 3).map(([de, en, pl, a, k, note]) => ({ de, en, pl, a, k, note }));
 }
+/* the cards of all words in a German text, and one more meeting for each of them */
+export const wordsIn = t => { const o = new Set(); for (const w of String(t || '').split(/[^A-Za-zÄÖÜäöüß]+/)) { const l = DICT.F[w.toLowerCase()]?.map(i => DICT.L[i]).filter(x => x[4]); if (l?.length) o.add((l.find(x => S.cards[x[4]]) || l[0])[4]); } return [...o]; };
+export const seenIn = (t, but = []) => wordsIn(t).forEach(k => but.includes(k) || meet(k));
+/* may a whole sentence be written from memory? only when every word in it is an old friend */
+export const ready = (t, min = 10) => { const l = wordsIn(t); return !!l.length && l.every(k => S.cards[k] ? mOf(S.cards[k]) >= min : !!S.done[k.slice(2).replace(/\.\d+$/, '') + '.words']); };
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Word'); document.body.append(sheet);
-export function closeSheet() { sheet.classList.remove('on'); app.querySelector('.w.on')?.classList.remove('on'); }
+export function closeSheet() { sheet.classList.remove('on', 'tall'); app.querySelector('.w.on')?.classList.remove('on'); }
 const mineKey = w => w.k || 'd:' + bare(w.de).toLowerCase();
 function openWord(el) {
   const word = el.dataset.w, st = el.closest('.st'), sentence = st ? st.textContent : el.parentElement.textContent; let L = lookup(word, sentence);
   const own = openWord.gloss?.[word.toLowerCase()]; if (own && !L.some(x => x.en === own)) L = L.length ? [{ ...L[0], en: own }, ...L.slice(1)] : [{ de: word, en: own }];
   app.querySelectorAll('.w.on').forEach(x => x.classList.remove('on')); el.classList.add('on');
   const row = (w, i) => `<div class="ent"><button class="play" data-s="${i}" aria-label="Hear it">${ICON.play}</button><p><b>${gender(w.de)}</b>${w.pl ? ` <span class="soft">${esc(w.pl)}</span>` : ''}<br>${esc(w.en)}${w.note ? `<br><span class="soft small">${esc(w.note)}</span>` : ''}</p>${S.cards[mineKey(w)] ? `<span class="tick" title="In your words">${ICON.check}</span>` : `<button class="btn sm" data-add="${i}">Keep</button>`}</div>`;
-  sheet.innerHTML = `<div class="grip"></div>${L.length ? L.map(row).join('') : `<div class="ent"><button class="play" data-s="-1" aria-label="Hear it">${ICON.play}</button><p><b lang="de">${esc(word)}</b><br><span class="soft">Not in the dictionary yet. Ask below.</span></p></div>`}<p class="why" hidden></p><div class="row"><button class="btn sm" data-why>Explain it here</button>${st && sentence.includes(' ') ? `<button class="btn sm" data-sen>${ICON.play} Sentence</button>` : ''}${st?.dataset.en ? '<button class="btn sm" data-eng>In English</button>' : ''}</div>`;
+  sheet.innerHTML = `<div class="grip"></div>${L.length ? L.map(row).join('') : `<div class="ent"><button class="play" data-s="-1" aria-label="Hear it">${ICON.play}</button><p><b lang="de">${esc(word)}</b><br><span class="soft">Not in the dictionary yet. Ask below.</span></p></div>`}${hint.note(sentence, { w: word, de: L[0]?.de })}<p class="why" hidden></p><div class="row"><button class="btn sm" data-why>Explain it here</button>${st && sentence.includes(' ') ? `<button class="btn sm" data-sen>${ICON.play} Sentence</button>` : ''}${st?.dataset.en ? '<button class="btn sm" data-eng>In English</button>' : ''}</div>`;
   const line = st?.closest('.line')?.querySelector('[data-play]') || (st?.dataset.a ? { dataset: { play: st.dataset.a } } : null);
   const hear = w => w?.a ? play(w.a) : say(w ? w.de.replace(/ \(.*\)/, '') : word);
   sheet.onclick = async e => {
@@ -139,8 +162,16 @@ function openWord(el) {
       catch { o.textContent = navigator.onLine ? 'The AI did not answer. Try again in a moment.' : 'You are offline. This needs internet.'; b.disabled = false; }
     }
   };
-  sheet.classList.add('on'); hear(L[0]);
+  sheet.setAttribute('aria-label', 'Word'); sheet.classList.remove('tall'); sheet.classList.add('on'); hear(L[0]);
   requestAnimationFrame(() => { const r = el.getBoundingClientRect(), t = sheet.getBoundingClientRect().top - 12; if (r.bottom > t) $('.body')?.scrollBy({ top: r.bottom - t + 20, behavior: 'smooth' }); });
+}
+/* notes about changed articles come from forms.js */
+export const hint = { note: () => '' };
+/* anything longer to read, over the page: the exercise below stays where it is */
+export function sheetWith(html, label) {
+  sheet.setAttribute('aria-label', label); sheet.innerHTML = `<div class="grip"></div><div class="read">${html}</div><button class="btn go" data-shut>Got it, back</button>`; sheet.classList.add('on', 'tall'); sheet.scrollTop = 0;
+  sheet.querySelectorAll('[data-cast]').forEach(h => new Puppet(h.dataset.cast, h, { crop: h.dataset.crop }));
+  sheet.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('shut' in b.dataset) return closeSheet(); if (b.dataset.play) play(b.dataset.play, 1, b.dataset.who); };
 }
 export const gloss = g => openWord.gloss = g; // words of the story that is open
 
@@ -148,11 +179,11 @@ export const gloss = g => openWord.gloss = g; // words of the story that is open
    The question stays where it is, the foot turns into the answer. Resolves with the pressed button. */
 const YES = ['Genau!', 'Richtig!', 'Sehr gut!', 'Stimmt!', 'Super!', 'Perfekt!', 'Na klar!'], NO = ['Fast!', 'Noch nicht', 'Kommt noch', 'Knapp daneben'];
 const SAYS = { 'Genau!': 'Exactly!', 'Richtig!': 'Correct!', 'Sehr gut!': 'Very good!', 'Stimmt!': "That's right!", 'Na klar!': 'Of course!', 'Fast!': 'Almost!', 'Noch nicht': 'Not yet', 'Kommt noch': 'It will come', 'Knapp daneben': 'Just missed', 'Geschafft!': 'Done!', 'Fehlerfrei!': 'No mistakes!', 'So heißt es': "That's how you say it", 'Fast! Nur der Artikel': 'Almost! Only the article', 'Wir werden sehen': 'We will see' };
-export function verdict(ok, { right = '', en = '', why = '', a, who, pts = 1, note } = {}, more = '') {
+export function verdict(ok, { right = '', en = '', why = '', a, who, pts = 1, note, tail = '' } = {}, more = '') {
   const head = note || (ok ? YES : NO)[Math.random() * (ok ? YES : NO).length | 0], f = app.querySelector('.foot') || app.appendChild(Object.assign(document.createElement('div'), { className: 'foot' }));
   app.querySelectorAll('.body button[data-act], .body input, .body textarea').forEach(b => b.disabled = true); document.activeElement?.blur?.();
   f.className = `foot panel ${ok ? 'ok' : 'no'}`; f.setAttribute('role', 'status');
-  f.innerHTML = `<div class="vd">${ok ? ICON.check : ICON.again}<b><span lang="de">${head}</span>${SAYS[head] ? `<small>${SAYS[head]}</small>` : ''}</b>${ok && pts ? `<span class="pt">+${pts}</span>` : ''}</div>${right ? `<div class="ans">${P(a, 1, '', who)}<p>${right}${en ? `<span class="soft">${esc(en)}</span>` : ''}</p></div>` : ''}${why ? `<p class="why">${why}</p>` : ''}<button class="btn go" data-act="go">Continue</button>${more}`;
+  f.innerHTML = `<div class="vd">${ok ? ICON.check : ICON.again}<b><span lang="de">${head}</span>${SAYS[head] ? `<small>${SAYS[head]}</small>` : ''}</b>${ok && pts ? `<span class="pt">+${pts}</span>` : ''}</div>${right ? `<div class="ans">${P(a, 1, '', who)}<p>${right}${en ? `<span class="soft">${esc(en)}</span>` : ''}</p></div>` : ''}${why ? `<p class="why">${why}</p>` : ''}${tail}<button class="btn go" data-act="go">Continue</button>${more}`;
   const c = actor(who) || actor(); if (c) { c.mood(ok ? 'happy' : 'comfort', 2600); ok ? c.hop() : c.nod(); }
   if (ok) score(pts); if (a) play(a, 1, who);
   return press();
