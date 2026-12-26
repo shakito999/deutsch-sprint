@@ -77,7 +77,7 @@ export const X = {
   /* drag every word to its place, or tap the word and then the place. rows: [{ html, text, say, a, s }], text is the word that belongs there */
   async drag(r, p, { rows, top, help }) {
     const chips = shuffle(rows.map((x, i) => i)), free = new Set(rows.map((_, i) => i)); let sel = -1, miss = 0;
-    screen(`<h2 class="ask">${top || 'Drag each word to its place'}</h2>${help ? STRIP(help) : ''}<div class="rows">${rows.map((x, i) => `<div class="drow">${x.html.replace('___', `<button class="slot" data-act="s${i}" aria-label="Empty place ${i + 1}"></button>`)}</div>`).join('')}</div>`, `<div class="foot chipbar"><div class="tiles" lang="de">${chips.map(j => `<button class="chip" data-act="c${j}">${rows[j].say || esc(rows[j].text)}</button>`).join('')}</div></div>`, p);
+    screen(`<h2 class="ask">${top || 'Drag each word to its place'}</h2>${help ? `<p class="aid"><small>For help</small><span lang="de">${help.map(t => `<b>${esc(t)}</b>`).join(' ')}</span></p>` : ''}<div class="rows">${rows.map((x, i) => `<div class="drow">${x.html.replace('___', `<button class="slot" data-act="s${i}" aria-label="Empty place ${i + 1}"></button>`)}</div>`).join('')}</div>`, `<div class="foot chipbar"><div class="tiles" lang="de">${chips.map(j => `<button class="chip" data-act="c${j}">${rows[j].say || esc(rows[j].text)}</button>`).join('')}</div></div>`, p);
     const pick = j => { sel = j; app.querySelectorAll('.chip').forEach(b => b.classList.toggle('sel', b.dataset.act === 'c' + j)); }; app.querySelectorAll('.chip').forEach(b => pull(b));
     while (free.size) {
       const a = await press(); if (!alive(r)) return; let j = sel, i;
