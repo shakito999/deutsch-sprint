@@ -75,9 +75,9 @@ export const X = {
     await sleep(250); if (!alive(r)) return; await verdict(true, { pts: 2, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
   },
   /* drag every word to its place, or tap the word and then the place. rows: [{ html, text, say, a, s }], text is the word that belongs there */
-  async drag(r, p, { rows, top }) {
+  async drag(r, p, { rows, top, help }) {
     const chips = shuffle(rows.map((x, i) => i)), free = new Set(rows.map((_, i) => i)); let sel = -1, miss = 0;
-    screen(`<h2 class="ask">${top || 'Drag each word to its place'}</h2><div class="rows">${rows.map((x, i) => `<div class="drow">${x.html.replace('___', `<button class="slot" data-act="s${i}" aria-label="Empty place ${i + 1}"></button>`)}</div>`).join('')}</div>`, `<div class="foot chipbar"><div class="tiles" lang="de">${chips.map(j => `<button class="chip" data-act="c${j}">${rows[j].say || esc(rows[j].text)}</button>`).join('')}</div></div>`, p);
+    screen(`<h2 class="ask">${top || 'Drag each word to its place'}</h2>${help ? STRIP(help) : ''}<div class="rows">${rows.map((x, i) => `<div class="drow">${x.html.replace('___', `<button class="slot" data-act="s${i}" aria-label="Empty place ${i + 1}"></button>`)}</div>`).join('')}</div>`, `<div class="foot chipbar"><div class="tiles" lang="de">${chips.map(j => `<button class="chip" data-act="c${j}">${rows[j].say || esc(rows[j].text)}</button>`).join('')}</div></div>`, p);
     const pick = j => { sel = j; app.querySelectorAll('.chip').forEach(b => b.classList.toggle('sel', b.dataset.act === 'c' + j)); }; app.querySelectorAll('.chip').forEach(b => pull(b));
     while (free.size) {
       const a = await press(); if (!alive(r)) return; let j = sel, i;
@@ -181,7 +181,7 @@ export const X = {
   },
   /* a question with answers, first one is right. q: { q, a, de }, da: English question with German answers, pic: a picture above it */
   async quiz(r, p, { q }) {
-    const l = shuffle(q.a), good = l.indexOf(q.a[0]), de = q.de || q.da ? 'de' : 'en', hole = h => h.replace('___', '<span class="gap">&nbsp;</span>'); screen(`<h2 class="ask${q.da ? ' qs' : ''}">${q.top || 'What happened?'}</h2>${q.pic ? `<img class="pic qp" src="img/${q.pic}" alt="">` : ''}${q.s ? TELL(q.s, q.de ? hole(DE(q.q, 'big', 'p')) : `<p class="big">${esc(q.q)}</p>`, 'think', q.full ? 'gapq' : '') : q.de ? DE(q.q, 'big', 'p') : `<p class="big">${esc(q.q)}</p>`}${q.strip ? `<p class="strip" lang="de">${q.strip.map(t => `<i>${esc(t)}</i>`).join('')}</p>` : ''}${opts(l.map(t => q.de || q.da ? `<span>${G(t)}</span>` : `<span>${esc(t)}</span>`), '', de)}`, '', p);
+    const l = shuffle(q.a), good = l.indexOf(q.a[0]), de = q.de || q.da ? 'de' : 'en', hole = h => h.replace('___', '<span class="gap">&nbsp;</span>'); screen(`<h2 class="ask${q.da ? ' qs' : ''}">${q.top || 'What happened?'}</h2>${q.pic ? `<img class="pic qp" src="img/${q.pic}" alt="">` : ''}${q.s ? TELL(q.s, q.de ? hole(DE(q.q, 'big', 'p')) : `<p class="big">${esc(q.q)}</p>`, 'think', q.full ? 'gapq' : '') : q.de ? DE(q.q, 'big', 'p') : `<p class="big">${esc(q.q)}</p>`}${q.strip ? STRIP(q.strip) : ''}${opts(l.map(t => q.de || q.da ? `<span>${G(t)}</span>` : `<span>${esc(t)}</span>`), '', de)}`, '', p);
     const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got); if (q.full && $('.gap')) $('.gap').outerHTML = `<b class="fill">${esc(q.a[0])}</b>`; await verdict(got === good, { right: `<span lang="${de}">${esc(q.full || q.a[0])}</span>`, en: (q.full || q.da) && q.en, a: q.xa, who: q.s, why: esc(q.why || '') }); return alive(r) ? got === good : undefined;
   },
   /* repeat a sentence aloud. q: { de, en, a, s, top } */
@@ -223,6 +223,8 @@ export function task(w, k, pool, last = '') {
   const l = c.filter(Boolean), t = one(l.length > 1 ? l.filter(x => x !== last) : l) || 'choose'; if (t === 'exo') return { t: 'order', k, q: { de: w.ex_de, en: w.ex_en, a: w.xa, s: owner(w) } }; return t === 'gapt' ? { t: 'gap', typed: true, w, k, pool } : { t, w, k, pool };
 }
 /* several words on one screen. ws: [{ w, k }] */
+/* what was taught, small and in sight, while it is still new */
+const STRIP = l => `<p class="strip" lang="de">${l.map(t => `<i>${esc(t)}</i>`).join('')}</p>`;
 export const pairs = (ws, ear, top) => ({ t: 'match', ear: ear && ws.every(x => x.w.a), top, ws: ws.slice(0, 5).map(x => x.w), ks: ws.slice(0, 5).map(x => x.k) });
 export const drags = (ws, sentences) => {
   const l = ws.slice(0, 5), s = sentences && l.filter(x => x.w.hit?.length === 1 && x.w.ex_de.length < 48 && cutAt(x.w.ex_de, x.w.hit[0])); const G2 = t => esc(t);
@@ -230,7 +232,7 @@ export const drags = (ws, sentences) => {
   return { t: 'drag', ks: l.map(x => x.k), rows: l.map(({ w }) => ({ html: `${face(w, 'mini')}<p class="en1">${esc(w.en)}</p>___`, text: w.de, say: gender(w.de), a: w.a, wa: w.a, s: owner(w) })) };
 };
 /* gap sentences of a pattern as one drag screen */
-export const dragGaps = qs => ({ t: 'drag', top: 'Drag the words into the sentences', rows: qs.map(q => { const [a, b] = q.text.split('___'); return { html: `<p lang="de">${esc(a)}___${esc(b)}<small lang="en">${esc(q.en)}</small></p>`, text: q.answer, a: q.a, s: q.s, de: q.text.replace('___', q.answer) }; }) });
+export const dragGaps = (qs, help) => ({ t: 'drag', help, top: 'Drag the words into the sentences', rows: qs.map(q => { const [a, b] = q.text.split('___'); return { html: `<p lang="de">${esc(a)}___${esc(b)}<small lang="en">${esc(q.en)}</small></p>`, text: q.answer, a: q.a, s: q.s, de: q.text.replace('___', q.answer) }; }) });
 /* learned words that were met least, for a warm-up and for the games */
 export async function weakest(n, not = '') { const ks = shuffle(cards().map(([k]) => k).filter(k => k[0] === 'w' && !(not && k.startsWith(`w:${not}.`)))).sort((a, b) => met(a) - met(b)).slice(0, n), o = []; for (const k of ks) try { const w = await cardOf(k); if (w?.en && !o.some(x => norm(x.w.en) === norm(w.en) || x.w.de === w.de)) o.push({ w, k }); } catch { } return o; }
 /* a sentence to write when all its words are old friends, else tiles */
