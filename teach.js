@@ -14,8 +14,10 @@ const row = (L, n = 99) => `<ol class="setl${L.set.wide ? ' wide' : ''}">${L.set
 const lit = (x, l) => { const i = x.de.lastIndexOf(l); return `<span class="w" lang="de" data-w="${esc(x.de)}">${esc(x.de.slice(0, i))}<b class="lt">${esc(l)}</b>${esc(x.de.slice(i + l.length))}</span>`; };
 const duo = u => `<div class="box vs">${u.words.map(x => `<div class="kw"><i lang="de" class="l${x.l.length}${x.l === u.l ? ' on' : ''}">${esc(x.l)}</i>${P(x.a, 1, '', x.s)}<p><b>${lit(x, x.l)}</b><small>${esc(x.en)}</small></p></div>`).join('')}</div>`;
 const letters = l => `<div class="threes snd3">${l.map(u => { const x = u.words.find(y => y.l === u.l); return `<button data-play="${x.a}" data-rate="1" data-who="${x.s}"><b lang="de">${esc(u.l)}</b><span lang="de">${esc(x.de)}</span></button>`; }).join('')}</div>`;
+/* names of letters: tiles that say themselves, with the sound in small */
+const tiles = (L, of, cls = '') => `<div class="names ${cls}"${of.length === 7 ? ' style="--n:4"' : ''}>${of.map(i => L.names[i]).map(x => `<button data-play="${x.a}" data-rate="1" data-who="${x.s}"><b lang="de">${esc(x.de)}</b><span>${esc(x.en)}</span></button>`).join('')}</div>`;
 /* everything the lesson taught, on one page */
-const sum = L => (L.sounds ? letters(L.sounds) : '') + L.rules.map(u => kind(L, u)).join('') + (L.set ? row(L) : '') + L.words.filter((w, i) => !L.rules.some(u => u.words.includes(i)) && !artOf(w.de) && !L.set?.items.some(x => x.de === w.de)).map(w => LINE({ a: w.a, de: w.de, en: w.en, s: w.s })).join('') + (L.lines || []).filter(x => !x.once).map(x => LINE(x)).join('');
+const sum = L => (L.names ? [0, 1].map(v => tiles(L, L.teach.filter(x => x.k === 'names' && !x.wide === !v).flatMap(x => x.of), v ? 'wide' : 'mini')).join('') : '') + (L.sounds ? letters(L.sounds) : '') + L.rules.map(u => kind(L, u)).join('') + (L.set ? row(L) : '') + L.words.filter((w, i) => !L.rules.some(u => u.words.includes(i)) && !artOf(w.de) && !L.set?.items.some(x => x.de === w.de)).map(w => LINE({ a: w.a, de: w.de, en: w.en, s: w.s })).join('') + (L.lines || []).filter(x => !x.once).map(x => LINE(x)).join('');
 /* our own texts: *Tag* is a German word inside an English sentence, and an ending like -ung stays in one piece */
 export const rich = t => esc(t).replace(/(^|\s)(-[a-zäöü]+)/g, '$1<span class="nb">$2</span>').replace(/\*(.+?)\*/g, '<b lang="de">$1</b>');
 const paras = t => t.map(x => `<p>${rich(x)}</p>`).join('');
@@ -30,6 +32,7 @@ const SHOW = {
   rule: (L, x) => { const u = L.rules[x.r]; return [`<h1>${rich(x.h)}</h1><p class="sign ${u.art}">${CH(VOICE[u.art], 'bust', 'happy')}<span><b lang="de">${u.art}</b>${rich(u.name)}</span></p>${paras(x.t)}`, []]; },
   word: (L, x) => { const w = L.words[x.w], u = L.rules.find(y => y.words.includes(x.w)); const g = artOf(w.de); return [`<div class="meet"><p class="rt ${g || ''}">${g ? `<span class="art ${g}" lang="de">${g}</span> ` : ''}${rich(u?.name || w.label)}</p><img class="pic" src="img/${w.pic}" alt=""><div class="row one">${P(w.a, 1, '', w.s)}<span class="big">${built(w)}</span></div><p class="en2">${esc(w.en)}${w.say ? `<small class="snd">${esc(w.say)}</small>` : ''}</p><p>${rich(w.tip)}</p></div>${TELL(w.s, LINE({ a: w.xa, de: w.ex_de, en: w.ex_en, s: w.s }))}`, [{ a: w.a, s: w.s }, { a: w.xa, s: w.s }]]; },
   sound: (L, x) => { const u = L.sounds[x.i]; return [`<h1>${rich(u.h)}</h1><div class="mouth"><img src="img/${u.pic}" alt=""><div>${paras(u.t)}</div></div>${duo(u)}`, u.words]; },
+  names: (L, x) => [`<h1>${rich(x.h)}</h1>${paras(x.t)}${tiles(L, x.of, x.wide ? 'wide' : '')}`, x.of.map(i => L.names[i])],
   group: (L, x) => [`<h1>${rich(x.h)}</h1>${kind(L, L.rules[x.r])}<p>${rich(L.rules[x.r].short.replace(/^It (is|ends in) (.+), so it is (.+)\.$/, (_, v, y, z) => `${v === 'is' ? `Is it ${y}?` : `Does it end in ${y}?`} Then it is *${z}*.`))}</p>`, L.rules[x.r].words.map(i => L.words[i])],
   all: (L, x) => [`<h1>${rich(x.h)}</h1>${paras(x.t)}${sum(L)}`, []],
   set: (L, x) => [`<h1>${rich(x.h)}</h1>${paras(x.t)}${row(L, x.n)}`, L.set.items.slice(0, x.n)],
@@ -55,6 +58,9 @@ const pickOf = l => l[Math.random() * l.length | 0];
 const MAKE = {
   pairs: (L, x, ws) => pairs(shuffle(x.w.map(i => ws[i])), x.ear, x.top),
   ear: (L, x, ws) => ({ t: 'ear', ...ws[pickOf(x.w)], pool: x.pool ? x.pool.map(i => ws[i].w) : L.words }),
+  /* names of letters by ear: connect sound and letter, with the sound written small only when hint is set; or choose the one you hear */
+  names: (L, x) => ({ t: 'match', ear: 1, abc: 1, top: x.top || 'Tap a sound, then its letter', ws: x.of.map(i => x.hint ? L.names[i] : { ...L.names[i], en: '' }) }), // no word cards, so nothing to count
+  name: (L, x) => ({ t: 'ear', abc: 1, w: L.names[pickOf(x.of)], pool: x.pool.map(i => L.names[i]), top: x.top || 'Which letter do you hear?', why: g => `<span class="cmp">${P(g.a, 1, '', g.s)}<span>You chose <b lang="de">${esc(g.de)}</b><small>${esc(g.en)}</small></span></span>` }),
   letter: (L, x, ws) => { const y = L.letters[pickOf(x.of)]; return { t: 'letter', ...ws[y.w], at: y.at, a: y.a, why: y.why }; },
   row: (L, x) => ({ t: 'row', set: L.set, help: x.help, top: x.top, ks: L.set.items.map(y => `w:${y.card}`) }),
   when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: y.top || 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, en: y.en || w.en, xa: w.a, s: w.s, why: y.why } }; },

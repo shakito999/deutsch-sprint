@@ -55,11 +55,11 @@ export const X = {
     await verdict(got === good, { right: gender(w.de), en: w.en, why: got === good ? '' : `${esc(l[got].de)} means “${esc(l[got].en)}”.`, a: w.a, who }); return alive(r) ? got === good : undefined;
   },
   /* hear a word, choose what it was */
-  async ear(r, p, { w, pool }) {
+  async ear(r, p, { w, pool, top, why, abc }) {
     const l = shuffle([w, ...others(w, pool, x => x.de, 3)]), good = l.indexOf(w), who = owner(w); play(w.a, 1, who);
-    screen(`<h2 class="ask">What do you hear?</h2><div class="stage">${CH(who, 'full')}${P(w.a, 1, 'xl', who)}</div>${opts(l.map(x => gender(x.de)), 'two')}`, '', p);
+    screen(`<h2 class="ask">${top || 'What do you hear?'}</h2><div class="stage">${CH(who, 'full')}${P(w.a, 1, 'xl', who)}</div>${opts(l.map(x => gender(x.de)), (l.length === 3 ? 'three' : 'two') + (abc ? ' abc' : ''))}`, '', p);
     const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got);
-    await verdict(got === good, { right: gender(w.de), en: w.en, a: w.a, who }); return alive(r) ? got === good : undefined;
+    await verdict(got === good, { right: gender(w.de), en: w.en, a: w.a, who, why: got === good || !why ? '' : why(l[got]) }); return alive(r) ? got === good : undefined;
   },
   /* hear a word, choose the letter (or letters, like ei) missing in it. at: the place, a: the letters to choose from, the right one first */
   async letter(r, p, { w, at, a, why }) {
@@ -69,9 +69,9 @@ export const X = {
     await verdict(got === good, { right: `<span lang="de">${esc(w.de)}</span>`, en: w.en, a: w.a, who, why: esc(why || '') }); return alive(r) ? got === good : undefined;
   },
   /* connect the pairs: German and meaning, or with ear: sound and word */
-  async match(r, p, { ws, ear, top }) {
+  async match(r, p, { ws, ear, top, abc }) {
     const L = shuffle(ws), R = shuffle(ws); let sel = null, left = ws.length, miss = 0;
-    screen(`<h2 class="ask">${top || (ear ? 'Tap a sound, then the word you hear' : 'Connect the pairs')}</h2><div class="pairs ${ear ? 'byear' : ''}"><div>${L.map((w, i) => `<button class="opt" data-act="l${i}" ${ear ? `aria-label="Sound ${i + 1}"` : ''}>${ear ? ICON.listen : gender(w.de)}</button>`).join('')}</div><div>${R.map((w, i) => `<button class="opt" data-act="r${i}">${ear ? `${gender(w.de)}<small>${esc(w.en)}</small>` : `<span>${w.emoji ? esc(w.emoji) + ' ' : ''}${esc(w.en)}</span>`}</button>`).join('')}</div></div>`, '', p);
+    screen(`<h2 class="ask">${top || (ear ? 'Tap a sound, then the word you hear' : 'Connect the pairs')}</h2><div class="pairs ${ear ? 'byear' : ''}${abc ? ' abc' : ''}"><div>${L.map((w, i) => `<button class="opt" data-act="l${i}" ${ear ? `aria-label="Sound ${i + 1}"` : ''}>${ear ? ICON.listen : gender(w.de)}</button>`).join('')}</div><div>${R.map((w, i) => `<button class="opt" data-act="r${i}">${ear ? `${gender(w.de)}${w.en ? `<small>${esc(w.en)}</small>` : ''}` : `<span>${w.emoji ? esc(w.emoji) + ' ' : ''}${esc(w.en)}</span>`}</button>`).join('')}</div></div>`, '', p);
     while (left) {
       const a = await press(); if (!alive(r)) return; const b = app.querySelector(`[data-act=${a}]`), w = (a[0] === 'l' ? L : R)[a.slice(1)];
       if (a[0] === 'l') play(w.a);
