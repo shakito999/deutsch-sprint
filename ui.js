@@ -131,7 +131,7 @@ const PRE = /^(ab|an|auf|aus|bei|ein|fest|heim|her|hin|los|mit|nach|nieder|um|vo
 /* entries for a word: { de, en, pl, a, k }; "rufe ... an" finds anrufen from both halves */
 export function lookup(word, sentence = '') {
   const l = word.toLowerCase(), hit = w => (DICT.F[w.toLowerCase()] || []).map(i => DICT.L[i]), out = [], near = sentence.split(/[^A-Za-zÄÖÜäöüßéàèç]+/).filter(Boolean);
-  const join = (p, v) => { for (const e of hit(v)) if (/n$/.test(e[0]) && !artOf(e[0])) out.push(...hit(p + bare(e[0])).filter(x => norm(bare(x[0])) === norm(p + bare(e[0])))); };
+  const join = (p, v) => { for (const e of hit(v)) if (/n$/.test(e[0]) && !artOf(e[0])) if (bare(e[0]).startsWith(p) && !v.toLowerCase().startsWith(p)) out.push(e); else out.push(...hit(p + bare(e[0])).filter(x => norm(bare(x[0])) === norm(p + bare(e[0])))); };
   if (PRE.test(l)) near.forEach(v => v !== word && join(l, v)); else near.forEach(p => PRE.test(p) && p !== word && join(p, word));
   out.push(...hit(word)); if (word[0] !== l[0] && near[0] !== word) out.sort((a, b) => !!artOf(b[0]) - !!artOf(a[0])); // capital letter inside a sentence: noun first
   if (l === 'sie') { const she = word === 'sie' || near[0] === word && /t$/.test(near[1] || ''); out.sort((x, y) => (y[0] === (she ? 'sie' : 'Sie')) - (x[0] === (she ? 'sie' : 'Sie'))); } // sie = she, Sie = you; Sie ist ... at the start is she
