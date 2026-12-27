@@ -353,5 +353,7 @@ mark{background:none;color:inherit;text-decoration:underline wavy 2px var(--hot)
 .short .in:has(>.bank){padding-top:0}.short .in:has(>.bank) .ask{margin-top:0;font-size:1.15rem}.short .in:has(>.bank) .tell{margin:.2rem 0 .5rem}.short .in:has(>.bank) .tell .big{font-size:1.1rem}.short .in:has(>.bank) .tiles{margin:.5rem 0;gap:.4rem}.short .in:has(>.bank) .tiles.ans{min-height:3.8rem;padding:.4rem 0}.short .in:has(>.bank) .tiles :is(button,.used){min-height:2.7rem;padding:.25rem .7rem}
 .opts.abc .opt,.pairs.abc>div:last-child .opt>span{font:750 1.45rem/1.1 Bricolage,Figtree,sans-serif}
 .short .names{gap:.45rem;margin:.6rem 0}.short .names:not(.mini) button{padding:.4rem .2rem;min-height:3.6rem}.short .names:not(.mini) b{font-size:1.55rem}
+/* low screens: the typing screens keep the letter keys in full view */
+.short:not(.kb) .in:has(>.keys){padding-top:0}.short:not(.kb) .in:has(>.keys) .ask{margin-top:0;font-size:1.15rem}.short:not(.kb) .in:has(>.keys) .tell{margin:.2rem 0 .5rem}.short:not(.kb) .in:has(>.keys) .tell .big{font-size:1.2rem}.short:not(.kb) .in:has(>.keys) .tell .bub{margin-bottom:.4rem;padding:.55rem .8rem}.short:not(.kb) .in:has(>.keys) .keys{margin-top:.5rem}
 /* rows whose digits say the meaning: narrow digits, no empty column */
 .setl.wide li:has(small:empty){grid-template-columns:2.4rem auto 1fr;column-gap:.4rem}.setl.wide li:has(small:empty) small{display:none}.setl.wide.play1 li.slot:has(small:empty){grid-template-columns:2.4rem 1fr}
