@@ -110,7 +110,7 @@ export const X = {
         const g = await press(); if (!alive(r)) return; if (g[0] === 'c') { tip.textContent = 'Now tap its basket.'; continue; }
         const got = g[0] === 'd' ? g.split('.')[1] : g.slice(1), b = app.querySelector(`[data-act=s${got}]`); app.querySelectorAll('.bask').forEach(y => y.classList.remove('bad', 'look'));
         if (got === a) { to.querySelector('.got').insertAdjacentHTML('beforeend', `<i>${x.of ? `${a} ` : ''}${esc(n)}</i>`); tip.textContent = ''; play(w.ga || w.a, 1, owner(w)); break; }
-        miss++; b.offsetWidth; b.classList.add('bad'); to.classList.add('look'); tip.innerHTML = own ? `${gender(w.de)}${x.pic ? ' is one of the' : ':'} ${esc(x.name)}, so it is <b lang="de">${a}</b>.` : x.of ? `It is ${gender(w.de)}, so it is <b lang="de">${a} ${esc(n)}</b>.` : `<b lang="de">${esc(n)}</b>: ${esc(x.short.replace(/^I/, 'i')).replace(/-\w+/, '<span class="nb">$&</span>').replace(/(\w+)\.$/, '<b lang="de">$1</b>.')}`;
+        miss++; b.offsetWidth; b.classList.add('bad'); to.classList.add('look'); tip.innerHTML = own && artOf(w.de) === a ? `<b lang="de">${esc(n)}</b> goes with <b lang="de">${a}</b>: ${gender(w.de)}.` : own ? `${gender(w.de)}${x.pic ? ' is one of the' : ':'} ${esc(x.name)}, so it is <b lang="de">${a}</b>.` : x.of ? `It is ${gender(w.de)}, so it is <b lang="de">${a} ${esc(n)}</b>.` : `<b lang="de">${esc(n)}</b>: ${esc(x.short.replace(/^I/, 'i')).replace(/-\w+/, '<span class="nb">$&</span>').replace(/(\w+)\.$/, '<b lang="de">$1</b>.')}`;
       }
     }
     bar.innerHTML = ''; await sleep(900); if (!alive(r)) return; await verdict(true, { pts: 3, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
