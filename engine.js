@@ -6,6 +6,7 @@ import { alive, app, B, CH, DE, actor, face, fine, focusIn, G, gender, INPUT, KE
 /* a gap keeps the full stop, comma or question mark behind it on its own line */
 const GAP = '<span class="gap">&nbsp;</span>', GLUE = (gap, rest) => { const m = /^[.,!?]*/.exec(rest)[0]; return `<span class="nb">${gap}${m}</span>${G(rest.slice(m.length))}`; };
 const wrote = (t, right) => { const s = right && slip(t, right); return `You wrote: “${esc(t)}”${/[.!?…]$/.test(t) ? '' : '.'}${s ? ` ${s}` : ''}`; };
+const near = (ok, t, right) => !ok && t && slip(t, right) ? 'Fast!' : ''; // the same heading for every small slip
 
 export const VOICE = { der: 'dachs', die: 'berta', das: 'murmel' }; // each gender has its own voice and colour
 export const owner = w => w.s || VOICE[artOf(w.de)] || 'pieks';
@@ -138,7 +139,7 @@ export const X = {
     screen(fx ? `<h2 class="ask">Repair this sentence</h2>${TELL('pieks', DE(fx.wrong, 'big'), 'think')}${INPUT('Write it correctly')}` : `<h2 class="ask">Write it in German</h2>${face(w, 'mini')}<p class="big ctr">${esc(w.en)}</p>${INPUT(artOf(w.de) ? 'Start with der, die or das' : undefined)}`, B('show', 'Check', 'go'), p); focusIn();
     await press(); if (!alive(r)) return; const t = $('#in').value.trim(), d = w.de.replace(/ \(.*\)$/, ''), a = artOf(d), ok = same(t, d) || (!!w.alts && same(t, ...w.alts)), noArt = !ok && a && same(t.replace(/^(der|die|das) /i, ''), d.slice(4));
     const umlaut = ok && norm(t) === norm(d) && t.toLowerCase() !== d.toLowerCase() && /[äöüß]/i.test(d) && !/[äöüß]/i.test(t);
-    const g = await verdict(ok, { right: ok || !t || fx ? (fx ? G(d) : gender(d)) : gender(d), en: fx ? '' : w.en, why: (fx ? esc(fx.why) : noArt ? `The word is right. It is <b>${a}</b>. ${whyArt(d, w.many)}` : t && !ok ? `${wrote(t, d)} ${info(w)}` : umlaut ? /[äöü]/i.test(d) ? `${[...new Set(d.toLowerCase().match(/[äöü]/g))].map(c => `${norm(c)} for ${c}`).join(' and ')} is fine if your keyboard has no dots. The usual spelling is above.` : 'With ss it is right too. That is how people write it in Switzerland.' : info(w)), a: w.a, who, pts: 3, note: noArt ? 'Fast! Nur der Artikel' : t ? '' : 'So heißt es' }, ok || !t ? '' : B('knew', 'I knew it, only a typing slip', 'quiet'));
+    const g = await verdict(ok, { right: ok || !t || fx ? (fx ? G(d) : gender(d)) : gender(d), en: fx ? '' : w.en, why: (fx ? esc(fx.why) : noArt ? `The word is right. It is <b>${a}</b>. ${whyArt(d, w.many)}` : t && !ok ? `${wrote(t, d)} ${info(w)}` : umlaut ? /[äöü]/i.test(d) ? `${[...new Set(d.toLowerCase().match(/[äöü]/g))].map(c => `${norm(c)} for ${c}`).join(' and ')} is fine if your keyboard has no dots. The usual spelling is above.` : 'With ss it is right too. That is how people write it in Switzerland.' : info(w)), a: w.a, who, pts: 3, note: noArt ? 'Fast! Nur der Artikel' : t ? near(ok, t, d) : 'So heißt es' }, ok || !t ? '' : B('knew', 'I knew it, only a typing slip', 'quiet'));
     return alive(r) ? ok || g === 'knew' : undefined;
   },
   /* the word is missing in its sentence; choose or type */
@@ -164,10 +165,11 @@ export const X = {
     await sleep(900); if (!alive(r)) return; await verdict(true, { pts: 3, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
   },
   async order(r, p, { q, ear, extra = [] }) {
-    const words = [...q.de.split(' '), ...extra], mix = shuffle(words.map((_, j) => j)); let put = []; if (mix.every((j, i) => words[j] === words[i])) mix.push(mix.shift()); /* never handed out in the right order */ const who = q.s || 'pieks', tl = j => `<button data-act="t${j}" lang="de">${esc(words[j])}</button>`;
+    const words = [...q.de.split(' '), ...extra], deal = () => { const m = shuffle(words.map((_, j) => j)); if (m.every((j, i) => words[j] === words[i])) m.push(m.shift()); return m; }; /* never handed out in the right order */ let put = [], mix = deal(); const who = q.s || 'pieks', tl = j => `<button data-act="t${j}" lang="de">${esc(words[j])}</button>`;
     if (ear) play(q.a, 1, who);
     screen(`<h2 class="ask">${ear ? 'Tap what you hear' : q.wrong ? 'Repair this sentence' : 'Put the words in order'}</h2>${ear ? `<div class="stage">${CH(who, 'full')}${P(q.a, 1, 'xl', who)}<button class="btn sm" data-play="${q.a}" data-rate=".7" data-who="${who}">Slowly</button></div>` : TELL(who, q.wrong ? DE(q.wrong, 'big ' + LONG(q.wrong)) : `<p class="big ${LONG(q.en)}">${esc(q.en)}</p>`)}<div class="tiles ans"></div><div class="tiles bank"></div>`, B('go', 'Check', 'go'), p);
     const draw = () => { $('.ans').innerHTML = put.map(tl).join(''); $('.bank').innerHTML = mix.map(j => put.includes(j) ? `<span class="used">${esc(words[j])}</span>` : tl(j)).join(''); app.querySelector('.foot .go').disabled = put.length < (extra.length ? 1 : words.length); };
+    const body = app.querySelector('.body'); draw(); for (let n = 0; n < 20 && body.scrollHeight > body.clientHeight + 4; n++) { mix = deal(); draw(); } // an unlucky order needs one more line and hides the last tile on a small phone
     for (; ;) { draw(); const a = await press(); if (!alive(r)) return; if (a === 'go') break; const j = +a.slice(1); put = put.includes(j) ? put.filter(x => x !== j) : [...put, j]; }
     const t = put.map(j => words[j]).join(' '); return judge(r, q, t, 2, who);
   },
@@ -188,7 +190,7 @@ export const X = {
     const who = q.s || 'dachs', full = q.text.replace('___', q.answer), [x, y] = q.text.split('___'), one = !q.text.includes(' '), /* a gap inside one word: it stays on one line */ top = `<h2 class="ask">${q.ask || 'Fill the gap'}</h2>${TELL(who, `<p class="st big ${one ? 'mid2' : LONG(full)}" lang="de">${one ? `<span class="nb">${G(x)}${GAP}${G(y)}</span>` : G(x) + GLUE(GAP, y)}</p><p class="soft">${esc(q.en)}</p>`)}`; let t, ok;
     if (q.pick) { const l = q.keep ? q.pick : shuffle(q.pick); screen(top + opts(l.map(o => esc(o)), l.length > 4 || (l.length === 3 && l.every(o => o.length < 9)) ? 'three' : l.length === 3 ? '' : 'two'), '', p); const g = +(await press()).slice(1); if (!alive(r)) return; t = l[g]; ok = t === q.answer; paint(l.indexOf(q.answer), g); }
     else { screen(top + INPUT(q.answer.includes(' ') ? `The ${q.answer.split(' ').length} missing words` : 'Missing word'), B('go', 'Check', 'go') + (q.help ? B('hint', 'Show me choices', 'quiet') : ''), p); focusIn(); const g = await press(); if (!alive(r)) return; if (g === 'hint') return X.cloze(r, p, { q: { ...q, pick: q.help } }); t = $('#in').value.trim(); ok = same(t, q.answer, full, ...(q.alts || [])); }
-    $('.gap').outerHTML = `<b class="fill">${esc(q.answer)}</b>`; const ask = !ok && t && !q.why, a = await verdict(ok, { right: `<span lang="de">${esc(full)}</span>`, why: `${ok || !t || q.pick ? '' : `${wrote(t, q.answer)} `}${q.why || ''}`, a: q.a, who, pts: 2 }, ask ? WHYBTN : ''); if (!alive(r)) return;
+    $('.gap').outerHTML = `<b class="fill">${esc(q.answer)}</b>`; const ask = !ok && t && !q.why, a = await verdict(ok, { right: `<span lang="de">${esc(full)}</span>`, why: `${ok || !t || q.pick ? '' : `${wrote(t, q.answer)} `}${q.why || ''}`, a: q.a, who, pts: 2, note: q.pick ? '' : near(ok, t, q.answer) }, ask ? WHYBTN : ''); if (!alive(r)) return;
     if (a !== 'why') return ok; const fineToo = await whyMine(r, { en: `${q.en} Fill the gap: ${q.text}`, de: full }, q.text.replace('___', t)); return alive(r) ? ok || fineToo : undefined;
   },
   /* a question with answers, first one is right. q: { q, a, de }, da: English question with German answers, pic: a picture above it */
@@ -216,7 +218,7 @@ export const X = {
 /* a whole sentence: right, or show the differences and offer an explanation */
 async function judge(r, q, t, pts, who) {
   const ok = same(t, q.de, ...(q.alts || [])), mine = ok && !same(t, q.de) && q.alts.find(x => same(t, x)), alts = (mine ? `Yours is right too: <span lang="de">${esc(mine)}</span>` : q.alts?.length ? `Also fine: <span lang="de">${q.alts.map(esc).join(' / ')}</span>` : '') + (q.altnote ? ` ${esc(q.altnote)}` : '');
-  let a = await verdict(ok, { right: ok || !t ? G(q.de) : diff(t, q.de), en: q.en, why: ok || !t ? alts : `${wrote(t, q.de)} ${q.why || alts}`, a: q.a, who, pts, note: t ? '' : 'So heißt es' }, ok || !t || q.why ? '' : WHYBTN); if (!alive(r)) return;
+  let a = await verdict(ok, { right: ok || !t ? G(q.de) : diff(t, q.de), en: q.en, why: ok || !t ? alts : `${wrote(t, q.de)} ${q.why || alts}`, a: q.a, who, pts, note: t ? near(ok, t, q.de) : 'So heißt es' }, ok || !t || q.why ? '' : WHYBTN); if (!alive(r)) return;
   if (a !== 'why') return ok; const fineToo = await whyMine(r, q, t); return alive(r) ? ok || fineToo : undefined;
 }
 const WHYBTN = B('why', 'Why is mine wrong?', 'quiet');
