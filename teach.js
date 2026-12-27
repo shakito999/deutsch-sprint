@@ -79,7 +79,7 @@ const MAKE = {
   baskets: (L, x, ws) => ({ t: 'sort', ws: x.w.map(i => ({ ...ws[i].w, ga: L.baskets.a[ws[i].w.de] })), ks: x.w.map(i => ws[i].k), rules: L.baskets.rules, help: x.help }), // der Tisch goes to ein, die Lampe to eine
   letter: (L, x, ws) => { const y = L.letters[pickOf(x.of)]; return { t: 'letter', ...ws[y.w], at: y.at, a: y.a, why: y.why }; },
   row: (L, x) => ({ t: 'row', set: L.set, help: x.help, top: x.top, ks: L.set.items.map(y => `w:${y.card}`) }),
-  when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: y.top || 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, ...(y.full && { de: 1, full: y.full }), en: y.en || w.en, xa: y.a || w.a, s: w.s, why: y.why } }; },
+  when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: y.top || 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, mean: Object.fromEntries(y.no.map(i => ws[i].w).filter(z => z.en !== w.en).map(z => [z.de, z.en])), ...(y.full && { de: 1, full: y.full }), en: y.en || w.en, xa: y.a || w.a, s: w.s, why: y.why } }; },
   build: (L, x) => { const { alts, ...q } = L.lines[pickOf(x.of)]; return { t: 'order', q }; }, // put a sentence of the lesson together, word by word; other right sentences (alts) need other tiles
   /* the end of a lesson is typed: a gap, a word, a sentence, all used before in the same practice */
   fill: (L, x) => ({ t: 'cloze', q: L.gaps[pickOf(x.of)] }),
