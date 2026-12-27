@@ -80,6 +80,10 @@ const MAKE = {
   row: (L, x) => ({ t: 'row', set: L.set, help: x.help, top: x.top, ks: L.set.items.map(y => `w:${y.card}`) }),
   when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: y.top || 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, ...(y.full && { de: 1, full: y.full }), en: y.en || w.en, xa: y.a || w.a, s: w.s, why: y.why } }; },
   build: (L, x) => ({ t: 'order', q: L.lines[pickOf(x.of)] }), // put a sentence of the lesson together, word by word
+  /* the end of a lesson is typed: a gap, a word, a sentence, all used before in the same practice */
+  fill: (L, x) => ({ t: 'cloze', q: L.gaps[pickOf(x.of)] }),
+  type: (L, x, ws) => ({ t: 'type', ...ws[pickOf(x.of)] }),
+  write: (L, x) => { const { why, ...q } = L.lines[pickOf(x.of)]; return { t: 'write', q }; }, // why explains a wrong order, not a typing slip
   gaps: (L, x) => dragGaps(shuffle(x.of.map(i => L.gaps[i])), x.help),
   next: (L, x) => { // what comes after it: with the row in sight, or from memory
     const l = L.set.items, i = Math.random() * l.length | 0, j = (i + 1) % l.length, no = shuffle(l.filter((y, z) => z !== i && z !== j)).slice(0, 2), f = (t, k) => t.replace('{0}', l[i][k]).replace('{1}', l[j][k]);

@@ -171,7 +171,7 @@ export const X = {
   },
   /* translate by typing */
   async write(r, p, { q }) {
-    const who = q.s || 'pieks'; screen(`<h2 class="ask">Say this in German</h2>${TELL(who, `<p class="big ${LONG(q.en)}">${esc(q.en)}</p>`)}${INPUT()}`, B('go', 'Check', 'go') + B('hint', 'Give me the words', 'quiet'), p); focusIn();
+    const who = q.s || 'pieks'; screen(`<h2 class="ask">Write this in German</h2>${TELL(who, `<p class="big ${LONG(q.en)}">${esc(q.en)}</p>`)}${INPUT()}`, B('go', 'Check', 'go') + B('hint', 'Give me the words', 'quiet'), p); focusIn();
     const a = await press(); if (!alive(r)) return; if (a === 'hint') return X.order(r, p, { q }); return judge(r, q, $('#in').value.trim(), 3, who);
   },
   /* write what you hear */
