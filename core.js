@@ -127,5 +127,5 @@ export async function known(n) { const o = []; for (const [k] of cards().filter(
 export const norm = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[’'`]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 export const same = (a, ...b) => b.some(x => norm(a) === norm(x));
 export const diff = (typed, right) => { const t = norm(typed).split(' '); return right.split(' ').map(w => t.includes(norm(w)) ? esc(w) : `<mark>${esc(w)}</mark>`).join(' '); };
-export const bare = d => d.replace(/ \(.*\)$/, '').replace(/^(der|die|das|sich) /, '');
-export const artOf = d => /^(der|die|das) /.exec(d)?.[1];
+export const bare = d => d.replace(/ \(.*\)$/, '').replace(/^((der|die|das) (?=.*[A-ZÄÖÜ])|sich )/, '');
+export const artOf = d => /^(der|die|das) (?=.*[A-ZÄÖÜ])/.exec(d)?.[1]; // an article needs a noun after it: das Brot, but not das ist
