@@ -1,11 +1,11 @@
 // Exercises and the session runner. Every exercise returns true, false, or undefined when the learner left.
-import { $, S, api, ask, artOf, audio, bare, canWrite, cardOf, cards, diff, due, esc, grade, listen, load, meet, met, mic, norm, one, play, recStart, same, save, score, shuffle, sleep, toast } from './core.js';
+import { $, S, api, ask, artOf, audio, bare, canWrite, cardOf, cards, diff, due, esc, grade, listen, load, meet, met, mic, norm, one, play, recStart, same, save, score, shuffle, sleep, toast, slip } from './core.js';
 import { compare, heard, stt } from './speech.js';
 import { ICON } from './icons.js';
 import { alive, app, B, CH, DE, actor, face, fine, focusIn, G, gender, INPUT, KEYS, LINE, lookup, P, press, ready, screen, seenIn, send, TELL, verdict, wordsIn, hint } from './ui.js';
 /* a gap keeps the full stop, comma or question mark behind it on its own line */
 const GAP = '<span class="gap">&nbsp;</span>', GLUE = (gap, rest) => { const m = /^[.,!?]*/.exec(rest)[0]; return `<span class="nb">${gap}${m}</span>${G(rest.slice(m.length))}`; };
-const wrote = t => `You wrote: “${esc(t)}”${/[.!?…]$/.test(t) ? '' : '.'}`;
+const wrote = (t, right) => { const s = right && slip(t, right); return `You wrote: “${esc(t)}”${/[.!?…]$/.test(t) ? '' : '.'}${s ? ` ${s}` : ''}`; };
 
 export const VOICE = { der: 'dachs', die: 'berta', das: 'murmel' }; // each gender has its own voice and colour
 export const owner = w => w.s || VOICE[artOf(w.de)] || 'pieks';
@@ -136,7 +136,7 @@ export const X = {
     screen(fx ? `<h2 class="ask">Repair this sentence</h2>${TELL('pieks', DE(fx.wrong, 'big'), 'think')}${INPUT('Write it correctly')}` : `<h2 class="ask">Write it in German</h2>${face(w, 'mini')}<p class="big ctr">${esc(w.en)}</p>${INPUT(artOf(w.de) ? 'Start with der, die or das' : undefined)}`, B('show', 'Check', 'go'), p); focusIn();
     await press(); if (!alive(r)) return; const t = $('#in').value.trim(), d = w.de.replace(/ \(.*\)$/, ''), a = artOf(d), ok = same(t, d) || (!!w.alts && same(t, ...w.alts)), noArt = !ok && a && same(t.replace(/^(der|die|das) /i, ''), d.slice(4));
     const umlaut = ok && norm(t) === norm(d) && t.toLowerCase() !== d.toLowerCase() && /[äöüß]/i.test(d) && !/[äöüß]/i.test(t);
-    const g = await verdict(ok, { right: ok || !t || fx ? (fx ? G(d) : gender(d)) : gender(d), en: fx ? '' : w.en, why: (fx ? esc(fx.why) : noArt ? `The word is right. It is <b>${a}</b>. ${whyArt(d)}` : t && !ok ? `${wrote(t)} ${info(w)}` : umlaut ? /[äöü]/i.test(d) ? 'Watch the dots: the spelling is above.' : 'With ss it is right too. That is how people write it in Switzerland.' : info(w)), a: w.a, who, pts: 3, note: noArt ? 'Fast! Nur der Artikel' : t ? '' : 'So heißt es' }, ok || !t ? '' : B('knew', 'I knew it, only a typing slip', 'quiet'));
+    const g = await verdict(ok, { right: ok || !t || fx ? (fx ? G(d) : gender(d)) : gender(d), en: fx ? '' : w.en, why: (fx ? esc(fx.why) : noArt ? `The word is right. It is <b>${a}</b>. ${whyArt(d)}` : t && !ok ? `${wrote(t, d)} ${info(w)}` : umlaut ? /[äöü]/i.test(d) ? 'Watch the dots: the spelling is above.' : 'With ss it is right too. That is how people write it in Switzerland.' : info(w)), a: w.a, who, pts: 3, note: noArt ? 'Fast! Nur der Artikel' : t ? '' : 'So heißt es' }, ok || !t ? '' : B('knew', 'I knew it, only a typing slip', 'quiet'));
     return alive(r) ? ok || g === 'knew' : undefined;
   },
   /* the word is missing in its sentence; choose or type */
@@ -183,10 +183,10 @@ export const X = {
   /* a missing piece with typed answer. q: { text, answer, en, a, why, pick } */
   async cloze(r, p, { q, n }) {
     if (n && q.help && !q.pick) q = { ...q, pick: q.help, ask: 'Once more: which one fits?' };
-    const who = q.s || 'dachs', full = q.text.replace('___', q.answer), [x, y] = q.text.split('___'), top = `<h2 class="ask">${q.ask || 'Fill the gap'}</h2>${TELL(who, `<p class="st big ${LONG(full)}" lang="de">${G(x)}${GLUE(GAP, y)}</p><p class="soft">${esc(q.en)}</p>`)}`; let t, ok;
+    const who = q.s || 'dachs', full = q.text.replace('___', q.answer), [x, y] = q.text.split('___'), one = !q.text.includes(' '), /* a gap inside one word: it stays on one line */ top = `<h2 class="ask">${q.ask || 'Fill the gap'}</h2>${TELL(who, `<p class="st big ${one ? 'mid2' : LONG(full)}" lang="de">${one ? `<span class="nb">${G(x)}${GAP}${G(y)}</span>` : G(x) + GLUE(GAP, y)}</p><p class="soft">${esc(q.en)}</p>`)}`; let t, ok;
     if (q.pick) { const l = q.keep ? q.pick : shuffle(q.pick); screen(top + opts(l.map(o => esc(o)), l.length > 4 || (l.length === 3 && l.every(o => o.length < 9)) ? 'three' : l.length === 3 ? '' : 'two'), '', p); const g = +(await press()).slice(1); if (!alive(r)) return; t = l[g]; ok = t === q.answer; paint(l.indexOf(q.answer), g); }
     else { screen(top + INPUT(q.answer.includes(' ') ? `The ${q.answer.split(' ').length} missing words` : 'Missing word'), B('go', 'Check', 'go') + (q.help ? B('hint', 'Show me choices', 'quiet') : ''), p); focusIn(); const g = await press(); if (!alive(r)) return; if (g === 'hint') return X.cloze(r, p, { q: { ...q, pick: q.help } }); t = $('#in').value.trim(); ok = same(t, q.answer, full, ...(q.alts || [])); }
-    $('.gap').outerHTML = `<b class="fill">${esc(q.answer)}</b>`; const ask = !ok && t && !q.why, a = await verdict(ok, { right: `<span lang="de">${esc(full)}</span>`, why: `${ok || !t || q.pick ? '' : `${wrote(t)} `}${q.why || ''}`, a: q.a, who, pts: 2 }, ask ? WHYBTN : ''); if (!alive(r)) return;
+    $('.gap').outerHTML = `<b class="fill">${esc(q.answer)}</b>`; const ask = !ok && t && !q.why, a = await verdict(ok, { right: `<span lang="de">${esc(full)}</span>`, why: `${ok || !t || q.pick ? '' : `${wrote(t, q.answer)} `}${q.why || ''}`, a: q.a, who, pts: 2 }, ask ? WHYBTN : ''); if (!alive(r)) return;
     if (a !== 'why') return ok; const fineToo = await whyMine(r, { en: `${q.en} Fill the gap: ${q.text}`, de: full }, q.text.replace('___', t)); return alive(r) ? ok || fineToo : undefined;
   },
   /* a question with answers, first one is right. q: { q, a, de }, da: English question with German answers, pic: a picture above it */
@@ -214,7 +214,7 @@ export const X = {
 /* a whole sentence: right, or show the differences and offer an explanation */
 async function judge(r, q, t, pts, who) {
   const ok = same(t, q.de, ...(q.alts || [])), mine = ok && !same(t, q.de) && q.alts.find(x => same(t, x)), alts = (mine ? `Yours is right too: <span lang="de">${esc(mine)}</span>` : q.alts?.length ? `Also fine: <span lang="de">${q.alts.map(esc).join(' / ')}</span>` : '') + (q.altnote ? ` ${esc(q.altnote)}` : '');
-  let a = await verdict(ok, { right: ok || !t ? G(q.de) : diff(t, q.de), en: q.en, why: ok || !t ? alts : `${wrote(t)} ${q.why || alts}`, a: q.a, who, pts, note: t ? '' : 'So heißt es' }, ok || !t || q.why ? '' : WHYBTN); if (!alive(r)) return;
+  let a = await verdict(ok, { right: ok || !t ? G(q.de) : diff(t, q.de), en: q.en, why: ok || !t ? alts : `${wrote(t, q.de)} ${q.why || alts}`, a: q.a, who, pts, note: t ? '' : 'So heißt es' }, ok || !t || q.why ? '' : WHYBTN); if (!alive(r)) return;
   if (a !== 'why') return ok; const fineToo = await whyMine(r, q, t); return alive(r) ? ok || fineToo : undefined;
 }
 const WHYBTN = B('why', 'Why is mine wrong?', 'quiet');
@@ -242,7 +242,7 @@ export const drags = (ws, sentences) => {
   return { t: 'drag', ks: l.map(x => x.k), rows: l.map(({ w }) => ({ html: `${face(w, 'mini')}<p class="en1">${esc(w.en)}</p>___`, text: w.de, say: gender(w.de), a: w.a, wa: w.a, s: owner(w) })) };
 };
 /* gap sentences of a pattern as one drag screen */
-export const dragGaps = (qs, help) => ({ t: 'drag', help, top: 'Drag the words into the sentences', rows: qs.map(q => { const [a, b] = q.text.split('___'); return { html: `<p lang="de">${esc(a)}___${esc(b)}<small lang="en">${esc(q.en)}</small></p>`, text: q.answer, a: q.a, s: q.s, de: q.text.replace('___', q.answer) }; }) });
+export const dragGaps = (qs, help, top) => ({ t: 'drag', help, top: top || 'Drag the words into the sentences', rows: qs.map(q => { const [a, b] = q.text.split('___'); return { html: `<p lang="de">${esc(a)}___${esc(b)}<small lang="en">${esc(q.en)}</small></p>`, text: q.answer, a: q.a, s: q.s, de: q.text.replace('___', q.answer) }; }) });
 /* learned words that were met least, for a warm-up and for the games */
 export async function weakest(n, not = '') { const ks = shuffle(cards().map(([k]) => k).filter(k => k[0] === 'w' && !(not && k.startsWith(`w:${not}.`)))).sort((a, b) => met(a) - met(b)).slice(0, n), o = []; for (const k of ks) try { const w = await cardOf(k); if (w?.en && !o.some(x => norm(x.w.en) === norm(w.en) || x.w.de === w.de)) o.push({ w, k }); } catch { } return o; }
 /* a sentence to write when all its words are old friends, else tiles */

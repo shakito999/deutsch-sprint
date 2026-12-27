@@ -127,5 +127,15 @@ export async function known(n) { const o = []; for (const [k] of cards().filter(
 export const norm = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[’'`]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 export const same = (a, ...b) => b.some(x => norm(a) === norm(x));
 export const diff = (typed, right) => { const t = norm(typed).split(' '); return right.split(' ').map(w => t.includes(norm(w)) ? esc(w) : `<mark>${esc(w)}</mark>`).join(' '); };
+/* one small slip: say what it is and mark the letters in the right word. Empty when more than one spot is wrong */
+export function slip(typed, right) {
+  const f = c => c.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9 ]/g, ''), t = f(typed.trim()).replace(/ +/g, ' '), R = [...right], U = R.map(f); let i = 0, j = R.length, a = 0, b = t.length;
+  while (i < j && t.startsWith(U[i], a) && a + U[i].length <= b) a += U[i++].length;
+  while (j > i && b - U[j - 1].length >= a && t.slice(a, b).endsWith(U[j - 1])) b -= U[--j].length;
+  const miss = U.slice(i, j).join(''), more = t.slice(a, b), all = U.join('').length; if (!miss && !more || miss.length > 2 || more.length > 2 || all - miss.length <= all / 2) return '';
+  if (/ /.test(miss + more)) return miss === ' ' && !more ? 'A space is missing.' : more === ' ' && !miss ? 'It is one word, without a space.' : '';
+  let s = i, e = j; while (s && R[s - 1] !== ' ') s--; while (e < R.length && R[e] !== ' ') e++; const h = (x, y) => esc(R.slice(x, y).join('')), w = m => `<b lang="de">${h(s, i)}${m}${h(j, e).replace(/[.,!?]+$/, '')}</b>`;
+  return !miss ? `Without the ${more.length > 1 ? 'letters' : 'letter'} <mark>${esc(more)}</mark>: ${w('')}.` : `${more ? 'Look here' : j - i > 1 ? 'Letters are missing' : 'One letter is missing'}: ${w(`<mark>${h(i, j)}</mark>`)}.`;
+}
 export const bare = d => d.replace(/ \(.*\)$/, '').replace(/^((der|die|das) (?=.*[A-ZÄÖÜ])|sich )/, '');
 export const artOf = d => /^(der|die|das) (?=.*[A-ZÄÖÜ])/.exec(d)?.[1]; // an article needs a noun after it: das Brot, but not das ist

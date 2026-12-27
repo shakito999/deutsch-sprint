@@ -27,7 +27,7 @@ const arts = (l, who) => `<div class="threes">${l.map(x => `<button class="${x.d
 
 /* every kind of teaching screen: what it shows, and what is heard by itself */
 const SHOW = {
-  tell: (L, x) => [`<h1>${rich(x.h)}</h1>${TELL(x.s, paras(x.t))}`, []],
+  tell: (L, x) => [`<h1>${rich(x.h)}</h1>${x.pic ? `<img class="pic" src="img/${x.pic}" alt="">` : ''}${TELL(x.s, paras(x.t))}`, []],
   three: (L, x) => [`<h1>${rich(x.h)}</h1>${TELL(x.s, paras(x.t))}${arts(x.arts)}`, x.arts],
   colours: (L, x) => [`<h1>${rich(x.h)}</h1>${arts(x.arts, 1)}${paras(x.t)}`, x.arts],
   line: (L, x) => [`<h1>${rich(x.h)}</h1>${TELL(x.s, paras(x.t))}<div class="box">${LINE(x.line)}</div><p>${rich(x.after)}</p>`, [x.line]],
@@ -70,7 +70,7 @@ export async function teach(r, L, u) {
 /* practice written down in the lesson file: each kind makes one or more exercises */
 const pickOf = l => l[Math.random() * l.length | 0];
 const MAKE = {
-  pairs: (L, x, ws) => pairs(shuffle(x.w.map(i => ws[i])), x.ear, x.top),
+  pairs: (L, x, ws) => pairs(shuffle(x.w.map(i => x.num ? { ...ws[i], w: { ...ws[i].w, en: L.set.items.find(y => y.de === ws[i].w.de).short } } : ws[i])), x.ear, x.top), // num: the digits instead of the English word
   ear: (L, x, ws) => ({ t: 'ear', ...ws[pickOf(x.w)], pool: x.pool ? x.pool.map(i => ws[i].w) : L.words }),
   /* names of letters by ear: connect sound and letter, with the sound written small only when hint is set; or choose the one you hear */
   names: (L, x) => ({ t: 'match', ear: 1, abc: 1, top: x.top || 'Tap a sound, then its letter', ws: x.of.map(i => x.hint ? L.names[i] : { ...L.names[i], en: '' }) }), // no word cards, so nothing to count
@@ -84,7 +84,7 @@ const MAKE = {
   fill: (L, x) => ({ t: 'cloze', q: L.gaps[pickOf(x.of)] }),
   type: (L, x, ws) => ({ t: 'type', ...ws[pickOf(x.of)] }),
   write: (L, x) => { const { why, ...q } = L.lines[pickOf(x.of)]; return { t: 'write', q }; }, // why explains a wrong order, not a typing slip
-  gaps: (L, x) => dragGaps(shuffle(x.of.map(i => L.gaps[i])), x.help),
+  gaps: (L, x) => dragGaps(shuffle(x.of.map(i => L.gaps[i])), x.help, x.top),
   next: (L, x) => { // what comes after it: with the row in sight, or from memory
     const l = L.set.items, i = Math.random() * l.length | 0, j = (i + 1) % l.length, no = shuffle(l.filter((y, z) => z !== i && z !== j)).slice(0, 2), f = (t, k) => t.replace('{0}', l[i][k]).replace('{1}', l[j][k]);
     return { t: 'quiz', k: `w:${l[j].card}`, q: { top: 'Which word is missing?', q: f(L.next.de, 'de').replace(new RegExp(`${l[j].de}(?!.*${l[j].de})`), '___'), a: [l[j].de, ...no.map(y => y.de)], de: 1, s: L.next.s, full: f(L.next.de, 'de'), en: f(L.next.en, 'en'), xa: L.next.of[i].xa, strip: x.help && l.map(y => y.short) } };
