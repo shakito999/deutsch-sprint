@@ -75,7 +75,7 @@ export const tile = i => `<span class="th">${ICON[i] || i}</span>`, TICK = `<spa
 /* German text in which every word can be tapped */
 /* letter teams on the sound screens: no words, so nothing to look up (Ei with a capital is the egg) */
 const TEAM = /^(ei|ie|sch|ch|sp|st|eu|äu|qu|ck)$/;
-export const G = t => String(t ?? '').split(/([A-Za-zÄÖÜäöüßéàèç]+)/).map((w, k) => k % 2 && w[1] && !TEAM.test(w) ? `<span class="w" data-w="${esc(w)}">${w}</span>` : esc(w)).join('');
+export const G = t => String(t ?? '').split(/([A-Za-zÄÖÜäöüßéàèç]+)/).map((w, k, l) => k % 2 && w[1] && !TEAM.test(w) && !/(^|\s)-$/.test(l[k - 1]) /* -en is an ending, not a word */ ? `<span class="w" data-w="${esc(w)}">${w}</span>` : esc(w)).join('');
 export const DE = (t, cls = '', tag = 'span') => `<${tag} class="st ${cls}" lang="de">${G(t)}</${tag}>`;
 export const LINE = (x, cls = '') => `<div class="line ${cls}">${P(x.a, 1, '', x.s)}${DE(x.de, 'de')}${x.en ? `<span class="en">${esc(x.en)}</span>` : ''}</div>`;
 export const gender = d => { const a = artOf(d); return `<span lang="de">${a ? `<span class="art ${a}">${a}</span> ${esc(d.slice(4))}` : esc(d)}</span>`; };

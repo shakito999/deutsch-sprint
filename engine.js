@@ -160,7 +160,7 @@ export const X = {
     await sleep(900); if (!alive(r)) return; await verdict(true, { pts: 3, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
   },
   async order(r, p, { q, ear, extra = [] }) {
-    const words = [...q.de.split(' '), ...extra], mix = shuffle(words.map((_, j) => j)); let put = []; const who = q.s || 'pieks', tl = j => `<button data-act="t${j}" lang="de">${esc(words[j])}</button>`;
+    const words = [...q.de.split(' '), ...extra], mix = shuffle(words.map((_, j) => j)); let put = []; if (mix.every((j, i) => words[j] === words[i])) mix.push(mix.shift()); /* never handed out in the right order */ const who = q.s || 'pieks', tl = j => `<button data-act="t${j}" lang="de">${esc(words[j])}</button>`;
     if (ear) play(q.a, 1, who);
     screen(`<h2 class="ask">${ear ? 'Tap what you hear' : q.wrong ? 'Repair this sentence' : 'Put the words in order'}</h2>${ear ? `<div class="stage">${CH(who, 'full')}${P(q.a, 1, 'xl', who)}<button class="btn sm" data-play="${q.a}" data-rate=".7" data-who="${who}">Slowly</button></div>` : TELL(who, q.wrong ? DE(q.wrong, 'big ' + LONG(q.wrong)) : `<p class="big ${LONG(q.en)}">${esc(q.en)}</p>`)}<div class="tiles ans"></div><div class="tiles bank"></div>`, B('go', 'Check', 'go'), p);
     const draw = () => { $('.ans').innerHTML = put.map(tl).join(''); $('.bank').innerHTML = mix.map(j => put.includes(j) ? `<span class="used">${esc(words[j])}</span>` : tl(j)).join(''); app.querySelector('.foot .go').disabled = put.length < (extra.length ? 1 : words.length); };
@@ -212,7 +212,7 @@ export const X = {
 /* a whole sentence: right, or show the differences and offer an explanation */
 async function judge(r, q, t, pts, who) {
   const ok = same(t, q.de, ...(q.alts || [])), alts = q.alts?.length ? `Also fine: <span lang="de">${q.alts.map(esc).join(' / ')}</span>` : '';
-  let a = await verdict(ok, { right: ok || !t ? G(q.de) : diff(t, q.de), en: q.en, why: ok || !t ? alts : `${wrote(t)} ${alts}`, a: q.a, who, pts, note: t ? '' : 'So heißt es' }, ok || !t ? '' : WHYBTN); if (!alive(r)) return;
+  let a = await verdict(ok, { right: ok || !t ? G(q.de) : diff(t, q.de), en: q.en, why: ok || !t ? alts : `${wrote(t)} ${q.why || alts}`, a: q.a, who, pts, note: t ? '' : 'So heißt es' }, ok || !t || q.why ? '' : WHYBTN); if (!alive(r)) return;
   if (a !== 'why') return ok; const fineToo = await whyMine(r, q, t); return alive(r) ? ok || fineToo : undefined;
 }
 const WHYBTN = B('why', 'Why is mine wrong?', 'quiet');
