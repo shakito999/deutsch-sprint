@@ -9,7 +9,7 @@ const wrote = (t, right) => { const s = right && slip(t, right); return `You wro
 
 export const VOICE = { der: 'dachs', die: 'berta', das: 'murmel' }; // each gender has its own voice and colour
 export const owner = w => w.s || VOICE[artOf(w.de)] || 'pieks';
-const LONG = t => t.length > 42 ? 'mid2' : '';
+const LONG = t => t.length > 36 ? 'mid2' : '';
 
 /* the card of word i of a unit; a word that another lesson taught first keeps the card of that lesson */
 export const keyOf = (w, k) => w.k || k;
@@ -98,17 +98,18 @@ export const X = {
     }
     await sleep(500); if (!alive(r)) return; await verdict(true, { pts: 2, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
   },
-  /* one word after the other goes into the basket of its little word: tap the basket or drag the word there. A wrong basket shows the rule */
+  /* one word after the other goes into the basket of its little word: tap the basket or drag the word there. A wrong basket shows the rule.
+     A basket with of (['der','das']) is for another little word, like ein: with help the word shows its article, and in the basket it says "ein Tisch" (w.ga) */
   async sort(r, p, { ws, rules, help }) {
-    let miss = 0; screen(`<h2 class="ask">${help ? 'Which basket is it?' : 'The same again, without the rules'}</h2><div class="basks">${rules.map(x => `<button class="slot bask ${x.art}" data-act="s${x.art}">${CH(VOICE[x.art], 'face')}<b lang="de">${x.art}</b>${help ? `<small>${esc(x.name).replace(/-\w+/, '<span class="nb">$&</span>')}</small>` : ''}<span class="got" lang="de"></span></button>`).join('')}</div><p class="tipl" aria-live="polite">${help ? 'Tap the right basket, or drag the word into it.' : ''}</p>`, '<div class="foot chipbar"></div>', p);
+    const of = x => x.of || [x.art]; let miss = 0; screen(`<h2 class="ask">${help ? 'Which basket is it?' : 'The same again, without the rules'}</h2><div class="basks${rules.length === 2 ? ' two' : ''}">${rules.map(x => `<button class="slot bask ${x.art}" data-act="s${x.art}"><span class="who">${of(x).map(g => CH(VOICE[g], 'face')).join('')}</span><b lang="de">${x.art}</b>${help ? `<small>${esc(x.name).replace(/-\w+/, '<span class="nb">$&</span>')}</small>` : ''}<span class="got" lang="de"></span></button>`).join('')}</div><p class="tipl" aria-live="polite">${help ? 'Tap the right basket, or drag the word into it.' : ''}</p>`, '<div class="foot chipbar"></div>', p);
     const tip = app.querySelector('.tipl'), bar = app.querySelector('.chipbar');
     for (const w of shuffle(ws)) {
-      const a = artOf(w.de), x = rules.find(y => y.art === a), n = bare(w.de), to = app.querySelector(`[data-act=s${a}]`); bar.innerHTML = `<button class="chip card1" data-act="c0">${help && w.pic ? `<img src="img/${w.pic}" alt="">` : ''}<span><b lang="de">${esc(n)}</b><small>${esc(w.en)}</small></span></button>`; pull(bar.firstChild);
+      const x = rules.find(y => of(y).includes(artOf(w.de))), a = x.art, n = bare(w.de), to = app.querySelector(`[data-act=s${a}]`); bar.innerHTML = `<button class="chip card1" data-act="c0">${help && w.pic ? `<img src="img/${w.pic}" alt="">` : ''}<span><b lang="de">${x.of && help ? gender(w.de) : esc(n)}</b><small>${esc(w.en)}</small></span></button>`; pull(bar.firstChild);
       for (; ;) {
         const g = await press(); if (!alive(r)) return; if (g[0] === 'c') { tip.textContent = 'Now tap its basket.'; continue; }
         const got = g[0] === 'd' ? g.split('.')[1] : g.slice(1), b = app.querySelector(`[data-act=s${got}]`); app.querySelectorAll('.bask').forEach(y => y.classList.remove('bad', 'look'));
-        if (got === a) { to.querySelector('.got').insertAdjacentHTML('beforeend', `<i>${esc(n)}</i>`); tip.textContent = ''; play(w.a, 1, owner(w)); break; }
-        miss++; b.offsetWidth; b.classList.add('bad'); to.classList.add('look'); tip.innerHTML = `<b lang="de">${esc(n)}</b>: ${esc(x.short.replace(/^I/, 'i')).replace(/-\w+/, '<span class="nb">$&</span>').replace(/(\w+)\.$/, '<b lang="de">$1</b>.')}`;
+        if (got === a) { to.querySelector('.got').insertAdjacentHTML('beforeend', `<i>${x.of ? `${a} ` : ''}${esc(n)}</i>`); tip.textContent = ''; play(w.ga || w.a, 1, owner(w)); break; }
+        miss++; b.offsetWidth; b.classList.add('bad'); to.classList.add('look'); tip.innerHTML = x.of ? `It is ${gender(w.de)}, so it is <b lang="de">${a} ${esc(n)}</b>.` : `<b lang="de">${esc(n)}</b>: ${esc(x.short.replace(/^I/, 'i')).replace(/-\w+/, '<span class="nb">$&</span>').replace(/(\w+)\.$/, '<b lang="de">$1</b>.')}`;
       }
     }
     bar.innerHTML = ''; await sleep(900); if (!alive(r)) return; await verdict(true, { pts: 3, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
