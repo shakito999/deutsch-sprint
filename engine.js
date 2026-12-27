@@ -213,7 +213,7 @@ export const X = {
 };
 /* a whole sentence: right, or show the differences and offer an explanation */
 async function judge(r, q, t, pts, who) {
-  const ok = same(t, q.de, ...(q.alts || [])), alts = q.alts?.length ? `Also fine: <span lang="de">${q.alts.map(esc).join(' / ')}</span>` : '';
+  const ok = same(t, q.de, ...(q.alts || [])), mine = ok && !same(t, q.de) && q.alts.find(x => same(t, x)), alts = mine ? `Yours is right too: <span lang="de">${esc(mine)}</span>` : q.alts?.length ? `Also fine: <span lang="de">${q.alts.map(esc).join(' / ')}</span>` : '';
   let a = await verdict(ok, { right: ok || !t ? G(q.de) : diff(t, q.de), en: q.en, why: ok || !t ? alts : `${wrote(t)} ${q.why || alts}`, a: q.a, who, pts, note: t ? '' : 'So heißt es' }, ok || !t || q.why ? '' : WHYBTN); if (!alive(r)) return;
   if (a !== 'why') return ok; const fineToo = await whyMine(r, q, t); return alive(r) ? ok || fineToo : undefined;
 }

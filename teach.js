@@ -19,7 +19,7 @@ const letters = l => `<div class="threes snd3">${l.map(u => { const x = u.words.
 const cols = (n, cls) => n === 7 ? 4 : n === 30 ? 5 : !cls && (n === 2 || n === 4) ? 2 : 0; // full rows, no lone tile
 const tiles = (L, of, cls = '') => `<div class="names ${cls}"${cols(of.length, cls) ? ` style="--n:${cols(of.length, cls)}"` : ''}>${of.map(i => L.names[i]).map(x => `<button data-play="${x.a}" data-rate="1" data-who="${x.s}"><b lang="de">${esc(x.de)}</b><span${x.en.length > 6 ? ' class="long"' : ''}>${esc(x.en)}</span></button>`).join('')}</div>`;
 /* everything the lesson taught, on one page */
-const sum = L => (L.names ? [0, 1].map(v => tiles(L, !v && L.grid || L.teach.filter(x => x.k === 'names' && !x.wide === !v).flatMap(x => x.of), v ? 'wide' : 'mini')).join('') : '') + (L.sounds ? letters(L.sounds) : '') + L.rules.map(u => kind(L, u)).join('') + (L.set ? row(L) : '') + L.words.filter((w, i) => !L.rules.some(u => u.words.includes(i)) && !artOf(w.de) && !L.set?.items.some(x => x.de === w.de)).map(w => LINE({ a: w.a, de: w.de, en: w.en, s: w.s })).join('') + (L.lines || []).filter(x => !x.once).map(x => LINE(x)).join('');
+const sum = L => (L.names ? [0, 1].map(v => tiles(L, !v && L.grid || L.teach.filter(x => x.k === 'names' && !x.wide === !v).flatMap(x => x.of), v ? 'wide' : 'mini')).join('') : '') + (L.sounds ? letters(L.sounds) : '') + L.rules.map(u => kind(L, u)).join('') + (L.set ? row(L) : '') + L.words.filter((w, i) => !L.rules.some(u => u.words.includes(i)) && !L.set?.items.some(x => bare(x.de) === bare(w.de))).map(w => LINE({ a: w.a, de: w.de, en: w.en, s: w.s })).join('') + (L.lines || []).filter(x => !x.once).map(x => LINE(x)).join('');
 /* our own texts: *Tag* is a German word inside an English sentence, and an ending like -ung stays in one piece */
 export const rich = t => esc(t).replace(/(^|[*\s])(-[a-zäöü]+)/g, '$1<span class="nb">$2</span>').replace(/\*(.+?)\*/g, '<b lang="de">$1</b>');
 const paras = t => t.map(x => `<p>${rich(x)}</p>`).join('');
@@ -79,7 +79,7 @@ const MAKE = {
   letter: (L, x, ws) => { const y = L.letters[pickOf(x.of)]; return { t: 'letter', ...ws[y.w], at: y.at, a: y.a, why: y.why }; },
   row: (L, x) => ({ t: 'row', set: L.set, help: x.help, top: x.top, ks: L.set.items.map(y => `w:${y.card}`) }),
   when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: y.top || 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, ...(y.full && { de: 1, full: y.full }), en: y.en || w.en, xa: y.a || w.a, s: w.s, why: y.why } }; },
-  build: (L, x) => ({ t: 'order', q: L.lines[pickOf(x.of)] }), // put a sentence of the lesson together, word by word
+  build: (L, x) => { const { alts, ...q } = L.lines[pickOf(x.of)]; return { t: 'order', q }; }, // put a sentence of the lesson together, word by word; other right sentences (alts) need other tiles
   /* the end of a lesson is typed: a gap, a word, a sentence, all used before in the same practice */
   fill: (L, x) => ({ t: 'cloze', q: L.gaps[pickOf(x.of)] }),
   type: (L, x, ws) => ({ t: 'type', ...ws[pickOf(x.of)] }),
