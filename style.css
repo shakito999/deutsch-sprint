@@ -292,7 +292,7 @@ mark{background:none;color:inherit;text-decoration:underline 4px var(--go);text-
 .hero.dict{margin:.4rem 0 .6rem}.g5{background:#b4431c}.g6{background:#0b6672}.chips.bits small{display:block;font-weight:450;color:var(--soft);line-height:1.2}.chips.bits button{text-align:left}.tips{display:grid;gap:.4rem;margin-top:.5rem}
 .chips button.on .soft{color:inherit}
 .tell .row.one .big{min-width:0;overflow-wrap:anywhere}
-mark{background:none;color:inherit;text-decoration:underline wavy 2px var(--hot);text-underline-offset:.25em}b mark{background:#ffd27a;color:#3a1f2b;border-radius:.2em;padding:0 .05em;text-decoration:none}.bar.load{height:1rem;margin:1.2rem 0 .6rem}
+mark{background:none;color:inherit;text-decoration:underline wavy 2px var(--hot);text-underline-offset:.25em}b mark{background:#ffbf47;color:#3a1f2b;border-radius:.2em;padding:0 .05em;text-decoration:none}.bar.load{height:1rem;margin:1.2rem 0 .6rem}
 @media(prefers-reduced-motion:reduce){.mc{transition:none}.pairs .opt.new{animation:none}}
 /* why an article changed, and short lessons over the page */
 .whyart{margin:.7rem 0 0;padding:.7rem .85rem;border-radius:14px;background:color-mix(in srgb,currentColor 9%,transparent)}.whyart p{margin:0;font-size:.98rem;line-height:1.5}.whyart .btn{margin-top:.55rem}.whyart .art{padding:.05em .4em}
