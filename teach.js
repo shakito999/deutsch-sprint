@@ -76,7 +76,7 @@ const MAKE = {
   names: (L, x) => ({ t: 'match', ear: 1, abc: 1, top: x.top || 'Tap a sound, then its letter', ws: x.of.map(i => x.hint ? L.names[i] : { ...L.names[i], en: '' }) }), // no word cards, so nothing to count
   name: (L, x) => ({ t: 'ear', abc: 1, w: L.names[pickOf(x.of)], pool: x.pool.map(i => L.names[i]), top: x.top || 'Which letter do you hear?', why: g => `<span class="cmp">${P(g.a, 1, '', g.s)}<span>You chose <b lang="de">${esc(g.de)}</b><small>${esc(g.en)}</small></span></span>` }),
   spelled: (L, x) => ({ t: 'letters', w: L.names[pickOf(x.of)], more: x.more, top: x.top || 'Listen, then tap the letters' }), // a name read letter by letter
-  baskets: (L, x, ws) => ({ t: 'sort', ws: x.w.map(i => ({ ...ws[i].w, ga: L.baskets.a[ws[i].w.de] })), ks: x.w.map(i => ws[i].k), rules: L.baskets.rules, help: x.help }), // der Tisch goes to ein, die Lampe to eine
+  baskets: (L, x, ws) => ({ t: 'sort', ws: x.w.map(i => ({ ...ws[i].w, ga: L.baskets.a[ws[i].w.de] })), ks: x.w.map(i => ws[i].k), rules: L.baskets.rules, help: x.help, top: x.top }), // der Tisch goes to ein, die Lampe to eine
   letter: (L, x, ws) => { const y = L.letters[pickOf(x.of)]; return { t: 'letter', ...ws[y.w], at: y.at, a: y.a, why: y.why }; },
   row: (L, x) => ({ t: 'row', set: L.set, help: x.help, top: x.top, ks: L.set.items.map(y => `w:${y.card}`) }),
   when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: y.top || 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, mean: Object.fromEntries(y.no.map(i => ws[i].w).filter(z => z.en !== w.en).map(z => [z.de, z.en])), ...(y.full && { de: 1, full: y.full }), en: y.en || w.en, xa: y.a || w.a, s: w.s, why: y.why } }; },
