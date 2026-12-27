@@ -20,8 +20,8 @@ const RULE = [
   [/(ung|heit|keit|schaft|tät|ion|ik)$/, 'die', 'always die', 1], [/(chen|lein)$/, 'das', 'always das, small things are das', 1], [/(ling|ismus)$/, 'der', 'always der', 1], [/(ment|tum)$/, 'das', 'almost always das', 1],
   [/(ur|ei|enz|anz|ie)$/, 'die', 'usually die'], [/(um|ma|o)$/, 'das', 'usually das'], [/(ist|ant|ent|or|ig|ich)$/, 'der', 'usually der'], [/^(Ge)/, 'das', 'words that start with Ge- are often das'], [/(e)$/, 'die', 'die in about 9 of 10 words', 1], [/(er)$/, 'der', 'often der, and always for men who do a job']];
 const NATURE = /^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Frühling|Sommer|Herbst|Winter|Regen|Schnee|Wind|Sturm|Nebel|Hagel|Frost)$/;
-export function whyArt(de) {
-  const a = artOf(de), w = bare(de); if (!a) return ''; if (NATURE.test(w) && a === 'der') return 'Days, months, seasons and weather are der.';
+export function whyArt(de, many) {
+  const a = artOf(de), w = bare(de); if (!a) return ''; if (many) return 'For more than one, “the” is always die.'; if (NATURE.test(w) && a === 'der') return 'Days, months, seasons and weather are der.';
   const hit = RULE.map(([re, x, t, strong]) => ({ m: re.exec(w)?.[1], x, t, strong })).filter(h => h.m), end = m => m === 'Ge' ? 'Ge-' : '-' + m, fits = hit.find(h => h.x === a);
   if (fits) return fits.m === 'Ge' ? 'Words that start with Ge- are often das.' : `${end(fits.m)}: ${fits.t}.`;
   const no = hit.find(h => h.strong); return no ? `An exception: words with ${end(no.m)} are mostly ${no.x}.` : '';
@@ -99,17 +99,18 @@ export const X = {
     await sleep(500); if (!alive(r)) return; await verdict(true, { pts: 2, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
   },
   /* one word after the other goes into the basket of its little word: tap the basket or drag the word there. A wrong basket shows the rule.
-     A basket with of (['der','das']) is for another little word, like ein: with help the word shows its article, and in the basket it says "ein Tisch" (w.ga) */
+     A basket with of (['der','das']) is for another little word, like ein: with help the word shows its article, and in the basket it says "ein Tisch" (w.ga).
+     A basket with names (['der Tisch', …]) lists its words itself, like ist for one and sind for more than one; without help the English is hidden, so the end of the word decides */
   async sort(r, p, { ws, rules, help }) {
-    const of = x => x.of || [x.art]; let miss = 0; screen(`<h2 class="ask">${help ? 'Which basket is it?' : 'The same again, without the rules'}</h2><div class="basks${rules.length === 2 ? ' two' : ''}">${rules.map(x => `<button class="slot bask ${x.art}" data-act="s${x.art}"><span class="who">${of(x).map(g => CH(VOICE[g], 'face')).join('')}</span><b lang="de">${x.art}</b>${help ? `<small>${esc(x.name).replace(/-\w+/, '<span class="nb">$&</span>')}</small>` : ''}<span class="got" lang="de"></span></button>`).join('')}</div><p class="tipl" aria-live="polite">${help ? 'Tap the right basket, or drag the word into it.' : ''}</p>`, '<div class="foot chipbar"></div>', p);
+    const of = x => x.of || [x.art], own = !!rules[0].names, goes = (x, w) => own ? x.names.includes(w.de) : of(x).includes(artOf(w.de)); let miss = 0; screen(`<h2 class="ask">${help ? 'Which basket is it?' : 'The same again, without the rules'}</h2><div class="basks${rules.length === 2 ? ' two' : ''}">${rules.map(x => `<button class="slot bask ${x.art}" data-act="s${x.art}"><span class="who">${(x.who || of(x).map(g => VOICE[g])).map(c => CH(c, 'face')).join('')}</span><b lang="de">${x.art}</b>${help ? `<small>${esc(x.name).replace(/-\w+/, '<span class="nb">$&</span>')}</small>` : ''}<span class="got" lang="de"></span></button>`).join('')}</div><p class="tipl" aria-live="polite">${help ? 'Tap the right basket, or drag the word into it.' : ''}</p>`, '<div class="foot chipbar"></div>', p);
     const tip = app.querySelector('.tipl'), bar = app.querySelector('.chipbar');
     for (const w of shuffle(ws)) {
-      const x = rules.find(y => of(y).includes(artOf(w.de))), a = x.art, n = bare(w.de), to = app.querySelector(`[data-act=s${a}]`); bar.innerHTML = `<button class="chip card1" data-act="c0">${help && w.pic ? `<img src="img/${w.pic}" alt="">` : ''}<span><b lang="de">${x.of && help ? gender(w.de) : esc(n)}</b><small>${esc(w.en)}</small></span></button>`; pull(bar.firstChild);
+      const x = rules.find(y => goes(y, w)), a = x.art, n = bare(w.de), to = app.querySelector(`[data-act=s${a}]`); bar.innerHTML = `<button class="chip card1" data-act="c0">${help && w.pic ? `<img src="img/${w.pic}" alt="">` : ''}<span><b lang="de">${(x.of || own) && help ? gender(w.de) : esc(n)}</b>${own && !help ? '' : `<small>${esc(w.en)}</small>`}</span></button>`; pull(bar.firstChild);
       for (; ;) {
         const g = await press(); if (!alive(r)) return; if (g[0] === 'c') { tip.textContent = 'Now tap its basket.'; continue; }
         const got = g[0] === 'd' ? g.split('.')[1] : g.slice(1), b = app.querySelector(`[data-act=s${got}]`); app.querySelectorAll('.bask').forEach(y => y.classList.remove('bad', 'look'));
         if (got === a) { to.querySelector('.got').insertAdjacentHTML('beforeend', `<i>${x.of ? `${a} ` : ''}${esc(n)}</i>`); tip.textContent = ''; play(w.ga || w.a, 1, owner(w)); break; }
-        miss++; b.offsetWidth; b.classList.add('bad'); to.classList.add('look'); tip.innerHTML = x.of ? `It is ${gender(w.de)}, so it is <b lang="de">${a} ${esc(n)}</b>.` : `<b lang="de">${esc(n)}</b>: ${esc(x.short.replace(/^I/, 'i')).replace(/-\w+/, '<span class="nb">$&</span>').replace(/(\w+)\.$/, '<b lang="de">$1</b>.')}`;
+        miss++; b.offsetWidth; b.classList.add('bad'); to.classList.add('look'); tip.innerHTML = own ? `${gender(w.de)}: ${esc(x.name)}, so it is <b lang="de">${a}</b>.` : x.of ? `It is ${gender(w.de)}, so it is <b lang="de">${a} ${esc(n)}</b>.` : `<b lang="de">${esc(n)}</b>: ${esc(x.short.replace(/^I/, 'i')).replace(/-\w+/, '<span class="nb">$&</span>').replace(/(\w+)\.$/, '<b lang="de">$1</b>.')}`;
       }
     }
     bar.innerHTML = ''; await sleep(900); if (!alive(r)) return; await verdict(true, { pts: 3, note: miss ? 'Geschafft!' : 'Fehlerfrei!' }); return alive(r) || undefined;
@@ -119,7 +120,7 @@ export const X = {
     const a = artOf(w.de), who = VOICE[a], n = bare(w.de);
     screen(`<h2 class="ask">der, die or das?</h2>${face(w, 'mini')}<p class="big ctr" lang="de"><span class="gap">&nbsp;</span> ${esc(n)}</p><p class="soft ctr">${esc(w.en)}</p><div class="opts arts" lang="de">${['der', 'die', 'das'].map(x => `<button class="opt ${x}" data-act="${x}">${CH(VOICE[x], 'face')}<b>${x}</b></button>`).join('')}</div>`, '', p);
     const got = await press(); if (!alive(r)) return; paint(['der', 'die', 'das'].indexOf(a), ['der', 'die', 'das'].indexOf(got));
-    await verdict(got === a, { right: gender(w.de), en: w.en, why: whyArt(w.de), a: w.a, who }); return alive(r) ? got === a : undefined;
+    await verdict(got === a, { right: gender(w.de), en: w.en, why: whyArt(w.de, w.many), a: w.a, who }); return alive(r) ? got === a : undefined;
   },
   /* put the letters together; with top: hear a name spelled and tap its letters, more: letters that do not belong to it */
   async letters(r, p, { w, top, more = [] }) {
@@ -137,7 +138,7 @@ export const X = {
     screen(fx ? `<h2 class="ask">Repair this sentence</h2>${TELL('pieks', DE(fx.wrong, 'big'), 'think')}${INPUT('Write it correctly')}` : `<h2 class="ask">Write it in German</h2>${face(w, 'mini')}<p class="big ctr">${esc(w.en)}</p>${INPUT(artOf(w.de) ? 'Start with der, die or das' : undefined)}`, B('show', 'Check', 'go'), p); focusIn();
     await press(); if (!alive(r)) return; const t = $('#in').value.trim(), d = w.de.replace(/ \(.*\)$/, ''), a = artOf(d), ok = same(t, d) || (!!w.alts && same(t, ...w.alts)), noArt = !ok && a && same(t.replace(/^(der|die|das) /i, ''), d.slice(4));
     const umlaut = ok && norm(t) === norm(d) && t.toLowerCase() !== d.toLowerCase() && /[äöüß]/i.test(d) && !/[äöüß]/i.test(t);
-    const g = await verdict(ok, { right: ok || !t || fx ? (fx ? G(d) : gender(d)) : gender(d), en: fx ? '' : w.en, why: (fx ? esc(fx.why) : noArt ? `The word is right. It is <b>${a}</b>. ${whyArt(d)}` : t && !ok ? `${wrote(t, d)} ${info(w)}` : umlaut ? /[äöü]/i.test(d) ? 'Watch the dots: the spelling is above.' : 'With ss it is right too. That is how people write it in Switzerland.' : info(w)), a: w.a, who, pts: 3, note: noArt ? 'Fast! Nur der Artikel' : t ? '' : 'So heißt es' }, ok || !t ? '' : B('knew', 'I knew it, only a typing slip', 'quiet'));
+    const g = await verdict(ok, { right: ok || !t || fx ? (fx ? G(d) : gender(d)) : gender(d), en: fx ? '' : w.en, why: (fx ? esc(fx.why) : noArt ? `The word is right. It is <b>${a}</b>. ${whyArt(d, w.many)}` : t && !ok ? `${wrote(t, d)} ${info(w)}` : umlaut ? /[äöü]/i.test(d) ? 'Watch the dots: the spelling is above.' : 'With ss it is right too. That is how people write it in Switzerland.' : info(w)), a: w.a, who, pts: 3, note: noArt ? 'Fast! Nur der Artikel' : t ? '' : 'So heißt es' }, ok || !t ? '' : B('knew', 'I knew it, only a typing slip', 'quiet'));
     return alive(r) ? ok || g === 'knew' : undefined;
   },
   /* the word is missing in its sentence; choose or type */
