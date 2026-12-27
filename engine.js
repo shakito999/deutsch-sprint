@@ -136,7 +136,7 @@ export const X = {
     screen(fx ? `<h2 class="ask">Repair this sentence</h2>${TELL('pieks', DE(fx.wrong, 'big'), 'think')}${INPUT('Write it correctly')}` : `<h2 class="ask">Write it in German</h2>${face(w, 'mini')}<p class="big ctr">${esc(w.en)}</p>${INPUT(artOf(w.de) ? 'Start with der, die or das' : undefined)}`, B('show', 'Check', 'go'), p); focusIn();
     await press(); if (!alive(r)) return; const t = $('#in').value.trim(), d = w.de.replace(/ \(.*\)$/, ''), a = artOf(d), ok = same(t, d) || (!!w.alts && same(t, ...w.alts)), noArt = !ok && a && same(t.replace(/^(der|die|das) /i, ''), d.slice(4));
     const umlaut = ok && norm(t) === norm(d) && t.toLowerCase() !== d.toLowerCase() && /[äöüß]/i.test(d) && !/[äöüß]/i.test(t);
-    const g = await verdict(ok, { right: ok || !t || fx ? (fx ? G(d) : gender(d)) : gender(d), en: fx ? '' : w.en, why: (fx ? esc(fx.why) : noArt ? `The word is right. It is <b>${a}</b>. ${whyArt(d)}` : t && !ok ? `${wrote(t)} ${info(w)}` : umlaut ? 'Watch the dots: the spelling is above.' : info(w)), a: w.a, who, pts: 3, note: noArt ? 'Fast! Nur der Artikel' : t ? '' : 'So heißt es' }, ok || !t ? '' : B('knew', 'I knew it, only a typing slip', 'quiet'));
+    const g = await verdict(ok, { right: ok || !t || fx ? (fx ? G(d) : gender(d)) : gender(d), en: fx ? '' : w.en, why: (fx ? esc(fx.why) : noArt ? `The word is right. It is <b>${a}</b>. ${whyArt(d)}` : t && !ok ? `${wrote(t)} ${info(w)}` : umlaut ? /[äöü]/i.test(d) ? 'Watch the dots: the spelling is above.' : 'With ss it is right too. That is how people write it in Switzerland.' : info(w)), a: w.a, who, pts: 3, note: noArt ? 'Fast! Nur der Artikel' : t ? '' : 'So heißt es' }, ok || !t ? '' : B('knew', 'I knew it, only a typing slip', 'quiet'));
     return alive(r) ? ok || g === 'knew' : undefined;
   },
   /* the word is missing in its sentence; choose or type */
@@ -213,7 +213,7 @@ export const X = {
 };
 /* a whole sentence: right, or show the differences and offer an explanation */
 async function judge(r, q, t, pts, who) {
-  const ok = same(t, q.de, ...(q.alts || [])), mine = ok && !same(t, q.de) && q.alts.find(x => same(t, x)), alts = mine ? `Yours is right too: <span lang="de">${esc(mine)}</span>` : q.alts?.length ? `Also fine: <span lang="de">${q.alts.map(esc).join(' / ')}</span>` : '';
+  const ok = same(t, q.de, ...(q.alts || [])), mine = ok && !same(t, q.de) && q.alts.find(x => same(t, x)), alts = (mine ? `Yours is right too: <span lang="de">${esc(mine)}</span>` : q.alts?.length ? `Also fine: <span lang="de">${q.alts.map(esc).join(' / ')}</span>` : '') + (q.altnote ? ` ${esc(q.altnote)}` : '');
   let a = await verdict(ok, { right: ok || !t ? G(q.de) : diff(t, q.de), en: q.en, why: ok || !t ? alts : `${wrote(t)} ${q.why || alts}`, a: q.a, who, pts, note: t ? '' : 'So heißt es' }, ok || !t || q.why ? '' : WHYBTN); if (!alive(r)) return;
   if (a !== 'why') return ok; const fineToo = await whyMine(r, q, t); return alive(r) ? ok || fineToo : undefined;
 }
