@@ -35,7 +35,7 @@ export async function book(start, next) {
 }
 async function shaky(r) {
   const l = await weakest(12); if (!alive(r)) return; const pool = l.map(x => x.w), it = []; let last = ''; if (l.length > 2) it.push(pairs(l));
-  for (const x of l) { const t = task(x.w, x.k, pool, last); last = t.t; it.push(t); } if (l.length > 7) it.push(pairs(l.slice(5), 1)); if (l.length > 4) it.push(drags(shuffle(l), 1));
+  for (const x of l) { const t = task(x.w, x.k, pool, last); last = t.t; it.push(t); } if (l.length > 7) it.push(pairs(l.slice(5))); if (l.length > 4) it.push(drags(shuffle(l), 1));
   const s = await session(r, it); return s && { got: s.good, n: s.n };
 }
 

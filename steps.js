@@ -47,7 +47,7 @@ async function learnWords(r, L, id, size) {
   for (let i = g0; i < groups.length; i++) {
     const g = groups[i], it = [...g.map(x => ({ t: 'meet', ...x })), pairs(shuffle(g))];
     for (const x of shuffle(g)) { const t = task(x.w, x.k, W.slice(0, W.indexOf(g.at(-1).w) + 1), last); last = t.t; it.push(t); }
-    it.push(pairs(shuffle(g), 1), drags(shuffle(g), 1));
+    it.push(drags(shuffle(g), 1));
     if (!await session(r, it, { from, all })) return; from += cost(g); S.done[kn] = stamp({ n: i + 1 < groups.length ? i + 1 : 0 }); save();
   }
   return true;
@@ -57,9 +57,9 @@ async function round(r, L, u, st) {
   const W = L.words, g = W.slice(st.i * 6, st.i === u.steps.length - 2 ? W.length : st.i * 6 + 6).map((w, j) => ({ w, k: keyOf(w, `w:${u.id}.${st.i * 6 + j}`) })), it = [];
   if (st.i === 0 && !S.done[st.k]) { const [a, b] = u.cast; screen(`<div class="ctr"><div class="cast n2">${CH(a, 'full', 'happy')}${CH(b || a, 'full', 'idle', 'data-flip')}</div><h1 lang="de">${esc(u.title)}</h1><p class="soft">${esc(u.en)}</p></div><p>${W.length} new words, six at a time. At the end you see a scene with them.</p>`, B('go', 'Start', 'go'), [0, 1]); await press(); if (!alive(r)) return; }
   if (st.i) { const b = await weakest(5, u.id + '.x'); if (!alive(r)) return; if (b.length > 3) it.push(pairs(b, 0, 'First, words you know')); }
-  const pool = W.slice(0, W.indexOf(g.at(-1).w) + 1), easy = (x, n) => ({ t: one(['choose', 'pick', 'ear']), w: x.w, pool: pool.slice(0, pool.length - g.length + n) }), h = x => x.w.hit?.length === 1, sp = x => /^[A-Za-zÄÖÜäöüß]{3,11}$/.test(bare(x.w.de));
+  const pool = W.slice(0, W.indexOf(g.at(-1).w) + 1), easy = (x, n) => ({ t: one(['choose', 'pick']), w: x.w, pool: pool.slice(0, pool.length - g.length + n) }), h = x => x.w.hit?.length === 1, sp = x => /^[A-Za-zÄÖÜäöüß]{3,11}$/.test(bare(x.w.de));
   for (const [part, n] of [[g.slice(0, 3), 3], [g.slice(3), g.length]]) { for (const x of part) it.push({ t: 'meet', ...x }); for (const x of shuffle(part)) it.push(easy(x, n)); }
-  it.push(pairs(shuffle(g), 1)); shuffle(g).forEach((x, i) => { const c = [h(x) && 'gap', sp(x) && 'letters', artOf(x.w.de) && 'article'].filter(Boolean); it.push(S.done[st.k] ? task(x.w, x.k, pool) : { t: c[i % Math.max(1, c.length)] || 'choose', pool, ...x }); });
+  it.push(pairs(shuffle(g))); shuffle(g).forEach((x, i) => { const c = [h(x) && 'gap', sp(x) && 'letters', artOf(x.w.de) && 'article'].filter(Boolean); it.push(S.done[st.k] ? task(x.w, x.k, pool) : { t: c[i % Math.max(1, c.length)] || 'choose', pool, ...x }); });
   it.push(drags(shuffle(g), 1));
   return !!await session(r, it, {});
 }
