@@ -151,7 +151,7 @@ export const X = {
   /* put a row in order: tap the next one, or drag any of them to its place */
   async row(r, p, { set, help, top }) {
     const l = set.items, free = new Set(l.keys()); let miss = 0;
-    screen(`<h2 class="ask">${top}</h2><ol class="setl play1${set.wide ? ' wide' : ''}">${l.map((x, i) => `<li class="slot" data-act="s${i}"><i lang="de">${help ? esc(x.short) : i + 1}</i><b lang="de"></b><small>${help ? esc(x.en) : ''}</small></li>`).join('')}</ol><p class="tipl" aria-live="polite">${set.ask || 'Tap the first one, then the next.'}</p>`, `<div class="foot chipbar"><div class="tiles" lang="de">${shuffle([...l.keys()]).map(j => `<button class="chip" data-act="c${j}">${esc(l[j].de)}</button>`).join('')}</div></div>`, p);
+    screen(`<h2 class="ask">${top}</h2><ol class="setl play1${set.wide ? ' wide' : ''}">${l.map((x, i) => `<li class="slot" data-act="s${i}"><i lang="de">${help || set.num ? esc(x.short) : i + 1}</i><b lang="de"></b><small>${help ? esc(x.en) : ''}</small></li>`).join('')}</ol><p class="tipl" aria-live="polite">${set.ask || 'Tap the first one, then the next.'}</p>`, `<div class="foot chipbar"><div class="tiles" lang="de">${shuffle([...l.keys()]).map(j => `<button class="chip" data-act="c${j}">${esc(l[j].de)}</button>`).join('')}</div></div>`, p);
     const tip = app.querySelector('.tipl'), at = i => app.querySelector(`[data-act=s${i}]`); app.querySelectorAll('.chip').forEach(b => pull(b)); at(0).classList.add('now');
     while (free.size) {
       const a = await press(); if (!alive(r)) return; if (a[0] === 's') continue; const now = Math.min(...free), [j, i] = a[0] === 'd' ? a.slice(1).split('.').map(Number) : [+a.slice(1), now], c = app.querySelector(`[data-act=c${j}]`);
