@@ -78,7 +78,7 @@ const MAKE = {
   spelled: (L, x) => ({ t: 'letters', w: L.names[pickOf(x.of)], more: x.more, top: x.top || 'Listen, then tap the letters' }), // a name read letter by letter
   letter: (L, x, ws) => { const y = L.letters[pickOf(x.of)]; return { t: 'letter', ...ws[y.w], at: y.at, a: y.a, why: y.why }; },
   row: (L, x) => ({ t: 'row', set: L.set, help: x.help, top: x.top, ks: L.set.items.map(y => `w:${y.card}`) }),
-  when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: y.top || 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, en: y.en || w.en, xa: w.a, s: w.s, why: y.why } }; },
+  when: (L, x, ws) => { const y = L.when[pickOf(x.of)], w = ws[y.w].w; return { t: 'quiz', k: ws[y.w].k, q: { top: y.top || 'What do you say?', q: y.q, pic: y.pic, a: [w.de, ...y.no.map(i => ws[i].w.de)], da: 1, ...(y.full && { de: 1, full: y.full }), en: y.en || w.en, xa: y.a || w.a, s: w.s, why: y.why } }; },
   build: (L, x) => ({ t: 'order', q: L.lines[pickOf(x.of)] }), // put a sentence of the lesson together, word by word
   gaps: (L, x) => dragGaps(shuffle(x.of.map(i => L.gaps[i])), x.help),
   next: (L, x) => { // what comes after it: with the row in sight, or from memory
