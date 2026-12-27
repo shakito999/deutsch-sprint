@@ -1,7 +1,7 @@
 // A taught lesson. First calm screens where nothing is asked, then practice with exactly those words and rules.
 // What is on the screens comes from data/tN.json (content/teach), so the next lesson of this kind needs no new code.
 import { S, artOf, audio, bare, esc, meet, play, save, shuffle, sleep, stamp } from './core.js';
-import { alive, app, B, CH, DE, gender, LINE, P, press, screen, TELL } from './ui.js';
+import { alive, app, B, CH, DE, G, gender, LINE, P, press, screen, TELL } from './ui.js';
 import { ICON } from './icons.js';
 import { dragGaps, drags, pairs, session, VOICE } from './engine.js';
 
@@ -10,7 +10,7 @@ const built = w => { const a = artOf(w.de), n = bare(w.de), cut = n.length - w.e
 /* one of the three kinds with its rule and its words; every word can be heard */
 const kind = (L, x) => `<section class="kind ${x.art}"><h2>${CH(VOICE[x.art], 'face')}<span class="art ${x.art}" lang="de">${x.art}</span> <span>${rich(x.name)}</span></h2>${x.words.map(i => { const w = L.words[i]; return `<div class="kw"><img src="img/${w.pic}" alt="">${P(w.a, 1, '', w.s)}<p><b>${built(w)}</b><small>${esc(w.en)}</small></p></div>`; }).join('')}</section>`;
 /* things with an order, like the days: a list with the first n places filled */
-const row = (L, n = 99) => `<ol class="setl${L.set.wide ? ' wide' : ''}">${L.set.items.map((x, i) => i < n ? `<li><i lang="de">${esc(x.short)}</i>${P(x.a, 1, '', x.s)}<b lang="de"><span class="w" data-w="${esc(x.de)}">${esc(x.de)}</span></b><small>${esc(x.en)}</small></li>` : `<li class="none"><i lang="de">${esc(x.short)}</i><span></span><small>${esc(x.en)}</small></li>`).join('')}</ol>`;
+const row = (L, n = 99) => `<ol class="setl${L.set.wide ? ' wide' : ''}">${L.set.items.map((x, i) => i < n ? `<li><i lang="de">${esc(x.short)}</i>${P(x.a, 1, '', x.s)}<b lang="de">${L.set.num ? G(x.de) : `<span class="w" data-w="${esc(x.de)}">${esc(x.de)}</span>`}</b><small>${esc(x.en)}</small></li>` : `<li class="none"><i lang="de">${esc(x.short)}</i><span></span><small>${esc(x.en)}</small></li>`).join('')}</ol>`;
 /* a letter and its sound: a word with the plain letter, a word with the dots, the letter in colour */
 const lit = (x, l) => { const i = x.de.lastIndexOf(l); return `<span class="w" lang="de" data-w="${esc(x.de)}">${esc(x.de.slice(0, i))}<b class="lt">${esc(l)}</b>${esc(x.de.slice(i + l.length))}</span>`; };
 const duo = u => `<div class="box vs">${u.words.map(x => `<div class="kw"><i lang="de" class="l${x.l.length}${x.l === u.l ? ' on' : ''}">${esc(x.l)}</i>${P(x.a, 1, '', x.s)}<p><b>${lit(x, x.l)}</b><small>${esc(x.en)}</small></p></div>`).join('')}</div>`;
