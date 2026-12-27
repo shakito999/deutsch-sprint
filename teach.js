@@ -95,7 +95,7 @@ const byRules = (L, ws) => {
   const mix = []; // one of each kind in turn, so that every screen has all three
   for (let j = 0; mix.length < ws.length && j < ws.length; j++) for (const x of L.rules) if (x.words[j] !== undefined) mix.push(ws[x.words[j]]);
   const half = Math.ceil(mix.length / 2), one = mix.slice(0, half), two = mix.slice(half), sort = help => ({ t: 'sort', ws: L.words, ks: ws.map(x => x.k), rules: L.rules, help });
-  return [pairs(one, 0, 'Connect word and meaning'), pairs(two, 0, 'Now the other ones'), sort(1), sort(0), drags(shuffle(one), 1), drags(shuffle(two), 1)];
+  return [pairs(one, 0, 'Connect word and meaning'), pairs(two, 0, 'Now the other ones'), sort(1), sort(0), drags(shuffle(one), 1), drags(shuffle(two), 1), ...L.rules.map(x => ({ t: 'type', ...ws[pickOf(x.words)] }))]; // at the end one word of each rule is typed
 };
 export async function practice(r, L, u) {
   const own = L.words.map((w, i) => ({ w, k: `w:${u.id}.${i}` })), ws = [...own, ...(L.old || []).map(w => ({ w, k: w.k }))]; // words of an earlier lesson join in after the own ones
