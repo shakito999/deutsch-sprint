@@ -1,10 +1,10 @@
 // The course: stations, their items, what is done and what comes next.
-// Item ids: l5 lesson, t1 taught lesson (rules and a few words), p3 word pack, b7 book chapter, s4 fairy tale, g2 case workshop, c3 station check, eA1 exam
+// Item ids: k4 lesson (two or three parts t1, t2 in one go), l5 old scene lesson, p3 word pack, b7 book chapter, s4 fairy tale, g2 case workshop, c3 station check, eA1 exam
 import { S, cards, day, due, fold, load, save, stamp } from './core.js';
 
-export let C = { lessons: [], teach: [], tales: [], packs: [], book: [], cases: [], exams: [], stations: [] };
+export let C = { lessons: [], teach: [], go: [], tales: [], packs: [], book: [], cases: [], exams: [], stations: [] };
 export const LEVELS = ['A1', 'A2', 'B1', 'B2'];
-export const STEPS = [['listen', 'Watch the scene'], ['words', 'Learn the words'], ['pattern', 'The grammar in it'], ['build', 'Build sentences'], ['dictation', 'Hear it, write it'], ['speak', 'Say it out loud'], ['write', 'Write something real'], ['talk', 'Have a conversation']];
+export const STEPS = [['listen', 'Watch the scene'], ['words', 'Learn the words'], ['pattern', 'The grammar in it'], ['build', 'Build sentences'], ['speak', 'Say it out loud'], ['write', 'Write something real'], ['talk', 'Have a conversation']];
 export const ALOUD = ['speak', 'talk'];
 const TALE = [['read', 'Read the story'], ['words', 'Learn the new words'], ['tr', 'Translate it']], units = {};
 export async function loadCourse() {
@@ -14,7 +14,8 @@ export async function loadCourse() {
   for (const x of C.packs) add('p' + x.id, { title: x.title_de, en: x.title_en, level: x.level, emoji: x.emoji, pic: x.pic, cast: x.cast, words: x.n, steps: [...Array(x.rounds)].map((_, i) => ({ k: `p${x.id}.${i + 1}`, s: 'round', i, t: `Words ${i * 6 + 1} to ${i + 1 === x.rounds ? x.n : i * 6 + 6}` })).concat({ k: `p${x.id}.0`, s: 'scene', t: 'The scene' }) });
   for (const x of C.tales) add(x.id, { title: x.title_de, en: x.title_en, level: x.level, pic: x.pic, words: x.n, after: x.after, steps: TALE.map(([s, t]) => ({ k: `${x.id}.${s}`, s, t })) });
   for (const x of C.book) add('b' + x.n, { title: x.title_de, en: x.title_en, level: x.level, pic: x.pic, words: x.w, steps: [{ k: `b${x.n}.read`, s: 'read', t: 'Read the chapter' }, { k: `b${x.n}.words`, s: 'words', t: 'Keep the best words' }] });
-  for (const x of C.teach || []) add(x.id, { title: x.title_de, en: x.title_en, level: x.level, cast: x.cast, words: x.n, rules: x.rules, icon: x.icon || 'cases', steps: [{ k: `${x.id}.teach`, s: 'teach', t: 'Learn it' }, { k: `${x.id}.practice`, s: 'practice', t: 'Practise it' }] });
+  for (const x of C.teach || []) add(x.id, { title: x.title_de, en: x.title_en, level: x.level, cast: x.cast, words: x.n, rules: x.rules, icon: x.icon, steps: [] }); // a part, not on the path itself
+  for (const x of C.go || []) { const p = x.of.map(t => units[t]); add(x.id, { title: x.title_de, en: x.title_en, level: p[0].level, cast: [...new Set(p.flatMap(y => y.cast || []))], icon: p.find(y => y.icon)?.icon || 'cases', words: p.reduce((n, y) => n + y.words, 0), of: x.of, steps: p.map((y, i) => ({ k: `${y.id}.practice`, s: 'pack', t: i ? `Go on: ${y.words} new words` : `${p.reduce((n, z) => n + z.words, 0)} new words` })) }); }
   for (const x of C.cases) add('g' + x.id, { title: x.title_de, en: x.title_en, level: x.level, icon: 'cases', steps: [{ k: `g${x.id}.go`, s: 'case', t: 'Work it out' }] });
   for (const s of C.stations) {
     s.items = s.items.filter(i => units[i] || i[0] === 'c' || (i[0] === 'e' && C.exams.some(x => x.level === i.slice(1)))); s.id = s.n;

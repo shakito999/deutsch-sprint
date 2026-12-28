@@ -6,9 +6,10 @@ import { dragGaps, line, review, session, task, X } from './engine.js';
 import { ALOUD, begun, C, canSkip, closed, full, has, lessonNow, LEVELS, level, loadCourse, low, next, laterTask, pic, skip, spot, station, taskOf, unit, waiting, wordCount } from './course.js';
 import { LESSON } from './forms.js';
 import { book, connect, memory } from './games.js';
+import { abc, drill, ownName, page as page4 } from './teach.js';
 import { articles, caseMix, cloze, FIX, PERSON, picture, RUN, TABLE, TABLES, talk } from './steps.js';
 
-let working = false, FUN = {}; const pal = () => S.settings.pal || 'pieks', dataOf = u => load(u.kind === 'l' ? u.n : u.id);
+let working = false, FUN = {}; const pal = () => S.settings.pal || 'pieks', dataOf = u => u.of ? Promise.all(u.of.map(t => load(t))) : load(u.kind === 'l' ? u.n : u.id);
 NAV.ready = () => S.settings.t > 1 && C.lessons.length > 0;
 const page = o => { working = false; const r = begin(); return r; };
 
@@ -29,7 +30,7 @@ export async function start(t) {
     else if (t.run) ok = await t.run(r);
     else {
       const loud = ALOUD.includes(st.s); if (loud && S.settings.quiet && !S.done[st.k]) { later(st.k); return start(next()); }
-      const L = st.s === 'check' ? null : await load(st.s === 'exam' ? st.k : u.kind === 'l' ? u.n : u.id); if (!alive(r)) return; keep(t.id);
+      const L = st.s === 'check' ? null : await (st.s === 'exam' ? load(st.k) : dataOf(u)); if (!alive(r)) return; keep(t.id);
       if (loud) { screen(`${picture(u, 'wide')}<h1>${esc(st.t)}</h1><p>${esc(L.speak.prompt)}</p><p class="soft">You need a place where you can talk.</p>`, B('go', 'Start', 'go') + B('later', "I can't talk here, do it later"), [0, 1]); const a = await press(); if (!alive(r)) return; if (a === 'later') { later(st.k); toast('Saved. It will be waiting for you.'); return out(); } }
       ok = await RUN[st.s](r, L, u, st);
       if (ok && alive(r)) { const o = S.done[st.k]; S.done[st.k] = stamp(ok.n ? { got: st.s === 'exam' ? Math.max(ok.got, o?.got || 0) : ok.got, n: ok.n } : {}); if (S.later[st.k]) S.later[st.k] = stamp({ open: false }); score(5); }
@@ -44,7 +45,7 @@ async function between(r, t, p0, res) {
   if (now !== was) { screen(`<div class="ctr">${CH(pal(), 'full', 'cheer')}<p class="soft">You reached ${now[0]} points, so you get a new title, just for fun:</p><h1 lang="de">${now[1]}</h1><p>${now[2]}</p></div>`, B('go', 'Danke', 'go'), { cls: 'mid party' }); await press(); if (!alive(r)) return; }
   const n = t.run ? null : next(), head = t.type === 'review' ? 'Your words are back' : t.run ? 'Schön gespielt' : whole ? (u.kind === 'l' ? `Lesson ${u.n} is done` : u.title) : 'Step done';
   const sc = res?.say ? res.say : res?.n && t.type !== 'review' ? t.step?.s === 'exam' ? `${res.got} of 100 points in the exam` : `${res.got ?? res.good} of ${res.n} right at the first try` : whole && u.kind === 'p' ? `${u.words} new words are in your cards.` : whole && u.kind === 'l' ? esc(u.en) : '';
-  screen(`<div class="ctr">${CH(who, 'full', rest ? 'sleep' : 'cheer')}<h1>${esc(head)}</h1>${sc ? `<p>${sc}</p>` : ''}<p class="plus">+${got} points</p></div>${rest ? '<div class="box"><p><b>Stand up for three minutes.</b> Drink some water and look out of a window. Your memory keeps working while you rest.</p></div>' : ''}`, (n ? B('go', `Next: ${esc(label(n))}`, 'go') : B('again', 'Play again', 'go')) + B(t.back || 'home', 'Stop here', 'quiet'), { cls: 'mid' });
+  screen(`<div class="ctr">${CH(who, 'full', rest ? 'sleep' : 'cheer')}<h1>${esc(head)}</h1>${sc ? `<p>${sc}</p>` : ''}<p class="plus">+${got} points</p></div>${rest ? '<div class="box"><p><b>Stand up for three minutes.</b> Drink some water and look out of a window. Your memory keeps working while you rest.</p></div>' : ''}`, (n ? B('go', `Next: ${esc(n.id?.[0] === 'k' ? unit(n.id).title : label(n))}`, 'go') : B('again', 'Play again', 'go')) + B(t.back || 'home', 'Stop here', 'quiet'), { cls: 'mid' });
   clock.on = false; working = false; const a = await press(); if (!alive(r)) return; if (a === 'again') start(t); else if (a === 'go') start(n);
 }
 
@@ -84,12 +85,12 @@ async function quick(r) {
 const DX = [0, 46, 72, 46, 0, -46, -72, -46], ROW = 108; let shown = '';
 const railLeft = x => `${x / 320 * 100}%`;
 const mark = u => u.emoji ? `<span class="emo">${u.emoji}</span>` : ICON[u.icon || { l: 'listen', b: 'story' }[u.kind]] || ICON.words;
-const KIND = { l: 'Lesson', t: 'Lesson', p: 'Words', b: 'Book', g: 'Grammar', c: 'Check', e: 'Exam' };
+const KIND = { l: 'Lesson', k: 'Lesson', p: 'Words', b: 'Book', g: 'Grammar', c: 'Check', e: 'Exam' };
 NAV.path = async () => {
   const r = page(), cur = spot(), lv = shown || unit(cur).station.level, ss = C.stations.filter(s => s.level === lv); let k = 0;
   const track = s => {
     const pts = s.items.map((_, i) => [160 + DX[(k + i) % 8], i * ROW + 50]), d = pts.map(([x, y], i) => i ? `C${pts[i - 1][0]} ${pts[i - 1][1] + 54} ${x} ${y - 54} ${x} ${y}` : `M${x} ${y}`).join(''), done = s.items.filter(closed).length;
-    const nodes = s.items.map((id, i) => { const u = unit(id), [x, y] = pts[i], now = id === cur, right = x <= 160; return `<div class="nd ${right ? 'r' : 'l'} ${now ? 'now' : ''} ${full(id) ? 'done' : closed(id) ? 'gone' : begun(id) ? 'half' : ''} k${u.kind}" style="top:${y}px;left:${railLeft(x)}"><button data-act="u${id}" aria-label="${KIND[u.kind]}: ${esc(u.title)}">${full(id) ? ICON.check : mark(u)}</button><span class="lb"><b lang="de">${esc(u.title)}</b><small>${KIND[u.kind]}${u.kind === 'l' ? ' ' + u.n : ''}</small></span></div>`; }).join('');
+    const nodes = s.items.map((id, i) => { const u = unit(id), [x, y] = pts[i], now = id === cur, right = x <= 160; return `<div class="nd ${right ? 'r' : 'l'} ${now ? 'now' : ''} ${full(id) ? 'done' : closed(id) ? 'gone' : begun(id) ? 'half' : ''} k${u.kind}" style="top:${y}px;left:${railLeft(x)}"><button data-act="u${id}" aria-label="${KIND[u.kind]}: ${esc(u.title)}">${full(id) ? ICON.check : mark(u)}</button><span class="lb"><b lang="de">${esc(u.title)}</b><small>${KIND[u.kind]}${'lk'.includes(u.kind) ? ' ' + u.n : ''}</small></span></div>`; }).join('');
     const me = s.items.indexOf(cur); k += s.items.length;
     return `<section class="stop" id="st${s.n}"><div class="ban">${s.pic ? `<img src="img/${s.pic}" alt="" loading="lazy">` : ''}<span><b lang="de">${esc(s.city)}</b><small>Station ${s.n}, ${done} of ${s.items.length} done</small></span>${closed('c' + s.n) && s.card && S.done[`c${s.n}.go`] ? `<button class="round" data-act="m${s.n}" aria-label="Postcard from ${esc(s.city)}">${ICON.mail}</button>` : ''}</div><div class="rail" style="height:${s.items.length * ROW}px"><svg viewBox="0 0 320 ${s.items.length * ROW}" preserveAspectRatio="none" aria-hidden="true"><path class="sl" d="${d}"/><path class="ra" d="${d}"/><path class="ri" d="${d}"/></svg>${nodes}${me >= 0 ? `<div class="here" style="top:${pts[me][1]}px;left:${railLeft(pts[me][0])};--s:${pts[me][0] <= 160 ? -1 : 1}">${CH(pal(), 'face', 'happy')}</div>` : ''}</div></section>`;
   };
@@ -103,9 +104,9 @@ NAV.path = async () => {
 /* one unit: what it is, its steps, start */
 async function sheetOf(id, back) {
   const r = page(), u = unit(id), st = u.steps.find(x => !has(x.k)), res = S.done[u.steps[0]?.k], cur = u.kind === 'l' && +u.n > lessonNow(); deep();
-  const about = { t: `First you only look and listen, about three minutes. Then you practise exactly those ${u.words} words.`, g: 'Two or three friends explain it, then you try ten sentences.', c: 'Ten quick tasks from this station. Afterwards Herr Specht sends you a postcard.', e: 'Like the real one. You see all answers at the end.', p: `${u.words} words, a few at a time, then a scene with them.`, b: `${u.words} words. Tap anything you don't know.`, s: `${u.words} words. Tap anything you don't know.` }[u.kind];
-  screen(`${u.pic ? picture(u, 'wide') : u.kind === 'c' || u.kind === 'e' ? `<div class="ctr">${CH('dachs', 'full', 'proud')}</div>` : 'gt'.includes(u.kind) ? `<div class="cast n3">${(u.cast?.length > 2 ? u.cast : ['dachs', 'berta', 'murmel']).map(c => CH(c, 'bust')).join('')}</div>` : `<div class="emo xl">${u.emoji || ''}</div>`}<h1 lang="de">${esc(u.title)}</h1><p>${esc(u.en)}</p>${about ? `<p class="soft">${about}</p>` : ''}${res?.n ? `<p><b>Last time ${res.got} of ${res.n}.</b></p>` : ''}
-    ${u.steps.length > 1 ? u.steps.map((x, i) => item('s' + i, tile(x.s), x.t, S.later[x.k]?.open ? 'Saved for later' : S.done[x.k]?.n && !res?.n ? `${S.done[x.k].got} of ${S.done[x.k].n}` : '', has(x.k) ? TICK : '', x === st ? 'now' : '')).join('') : ''}${cur ? '<p class="soft">You can jump ahead. Your normal path stays where it is.</p>' : ''}`, B('go', st ? begun(id) ? 'Carry on' : 'Start' : 'Do it again', 'go') + (canSkip(id) && !closed(id) && u.kind !== 's' ? B('skip', 'I know this, skip it', 'quiet') : ''), { back });
+  const about = { k: `${u.words} new words. Each part shows them first, then come a few quick exercises, and at the end you write whole sentences.`, g: 'Two or three friends explain it, then you try ten sentences.', c: 'Ten quick tasks from this station. Afterwards Herr Specht sends you a postcard.', e: 'Like the real one. You see all answers at the end.', p: `${u.words} words, a few at a time, then a scene with them.`, b: `${u.words} words. Tap anything you don't know.`, s: `${u.words} words. Tap anything you don't know.` }[u.kind];
+  screen(`${u.pic ? picture(u, 'wide') : u.kind === 'c' || u.kind === 'e' ? `<div class="ctr">${CH('dachs', 'full', 'proud')}</div>` : 'gk'.includes(u.kind) ? `<div class="cast n3">${(u.cast?.length > 2 ? u.cast : ['dachs', 'berta', 'murmel']).map(c => CH(c, 'bust')).join('')}</div>` : `<div class="emo xl">${u.emoji || ''}</div>`}<h1 lang="de">${esc(u.title)}</h1><p>${esc(u.en)}</p>${about ? `<p class="soft">${about}</p>` : ''}${res?.n ? `<p><b>Last time ${res.got} of ${res.n}.</b></p>` : ''}
+    ${u.steps.length > 1 && !u.of ? u.steps.map((x, i) => item('s' + i, tile(x.s), x.t, S.later[x.k]?.open ? 'Saved for later' : S.done[x.k]?.n && !res?.n ? `${S.done[x.k].got} of ${S.done[x.k].n}` : '', has(x.k) ? TICK : '', x === st ? 'now' : '')).join('') : ''}${cur ? '<p class="soft">You can jump ahead. Your normal path stays where it is.</p>' : ''}`, B('go', st ? begun(id) ? 'Carry on' : 'Start' : 'Do it again', 'go') + (canSkip(id) && !closed(id) && u.kind !== 's' ? B('skip', 'I know this, skip it', 'quiet') : ''), { back });
   const a = await press(); if (!alive(r)) return; if (a === 'skip') { skip(id); toast('Skipped. It stays open on the path.'); return out(); } start(taskOf(id, a === 'go' ? st || u.steps[0] : u.steps[a.slice(1)]));
 }
 /* a postcard from Herr Specht */
@@ -147,24 +148,24 @@ async function bookList() {
 
 /* ---------- grammar ---------- */
 /* every grammar point of a level in the order of the path: the idea of each lesson, and the workshops */
-const points4 = lv => C.stations.filter(s => s.level === lv).flatMap(s => s.items).filter(i => /^[lgt]/.test(i)).map(id => { const u = unit(id); return id[0] === 't' ? { id, t: u.title, s: u.en, on: has(`${id}.teach`) } : id[0] === 'g' ? { id, t: u.title, s: u.en, on: has(`${id}.go`) } : { id, t: C.lessons[u.n - 1].gr, s: `From lesson ${u.n}`, on: has(`${u.n}.pattern`) }; });
+const points4 = lv => C.stations.filter(s => s.level === lv).flatMap(s => s.items).filter(i => /^[lgk]/.test(i)).flatMap(id => unit(id).of || id).map(id => { const u = unit(id); return id[0] === 't' ? { id, t: u.title, s: u.en, on: has(`${id}.teach`) } : id[0] === 'g' ? { id, t: u.title, s: u.en, on: has(`${id}.go`) } : { id, t: C.lessons[u.n - 1].gr, s: `From lesson ${u.n}`, on: has(`${u.n}.pattern`) }; });
 let gl = '';
 NAV.grammar = async () => {
   const r = page(), lv = gl || level(), all = points4(lv), now = gl && gl !== level() ? null : [...all].reverse().find(x => x.on) || all[0], f = Object.keys(S.fixes).length;
   screen(`<h1>Grammar</h1><p class="soft">Short lessons, two minutes each. They also come by themselves on your path, always before you need them.</p>
   ${now ? `<button class="hero dict" data-act="u${now.id}"><span class="art0">${ICON.cases}</span><span class="cap"><b>${esc(now.t)}</b><span class="sub">${now.on ? 'The last one you learned. Read it again' : 'The first one'}</span></span></button>` : ''}
   ${GMS(BIG('art', 'berta', 'der, die, das', has('t1.teach') ? 'With nouns you know' : 'A short lesson first', 'g1'), C.cases.some(x => has(`g${x.id}.go`)) ? BIG('drill', 'dachs', 'The right form', 'Sentences you know', 'g2') : '')}
-  ${item('tables', tile('pattern'), 'All forms in one table', 'To look something up')}${item('fixes', tile('dictation'), 'My mistakes', 'Collected from writing and talking', f ? `<span class="cnt">${f}</span>` : '')}
+  ${item('tables', tile('pattern'), 'All forms in one table', 'To look something up')}${item('letters', tile('words'), 'The alphabet', 'Letter names, and your own name spelled')}${item('fixes', tile('dictation'), 'My mistakes', 'Collected from writing and talking', f ? `<span class="cnt">${f}</span>` : '')}
   <h2>All lessons</h2><div class="lv" role="tablist">${LEVELS.map(v => `<button data-act="v${v}" role="tab" aria-selected="${v === lv}" class="${v === lv ? 'on' : ''}">${v}</button>`).join('')}</div>${all.map(x => item('u' + x.id, tile(x.id[0] !== 'l' ? 'cases' : 'pattern'), esc(x.t), esc(x.s), x.on ? TICK : '')).join('')}`, '', { tab: 'grammar' });
   if (NAV.grammar.y !== undefined) $('.body').scrollTop = NAV.grammar.y; NAV.grammar.y = undefined;
   const a = await press(); if (!alive(r)) return; NAV.grammar.y = $('.body').scrollTop;
   if (a[0] === 'v') { gl = a.slice(1); return NAV.grammar(); }
-  if (a === 'art') return has('t1.teach') ? start({ run: articles, back: 'grammar' }) : sheetOf('t1', 'grammar'); if (a === 'drill') return start({ run: caseMix, back: 'grammar' }); if (PAGE[a]) return PAGE[a](); lessonPage(a.slice(1));
+  if (a === 'art') return has('t1.teach') ? start({ run: articles, back: 'grammar' }) : lessonPage('t1'); if (a === 'drill') return start({ run: caseMix, back: 'grammar' }); if (PAGE[a]) return PAGE[a](); lessonPage(a.slice(1));
 };
 /* one short lesson: read it, hear it, then practise if you like */
 async function lessonPage(id) {
-  if (id[0] === 't') return sheetOf(id, 'grammar');
   const r = page(), u = unit(id); deep(); wait('One moment'); let L; try { L = await dataOf(u); } catch { return screen(`<div class="ctr">${CH('murmel', 'bust', 'oops')}<h1>This lesson did not load</h1><p>It needs internet the first time.</p></div>`, '', { back: 'grammar', cls: 'mid' }); } if (!alive(r)) return;
+  if (id[0] === 't') { screen(page4(L), B('go', 'Practise it', 'go'), { back: 'grammar', cls: 'teach' }); await press(); if (alive(r)) start({ run: r => drill(r, L), back: 'grammar' }); return; }
   const p = L.pattern;
   screen(id[0] === 'g' ? LESSON(L, 'h1') : `<h1>${esc(p.title)}</h1>${TELL('dachs', p.explain.split(/(?<=[.?!]) (?=[A-ZÄÖÜ])/).map(x => `<p>${esc(x)}</p>`).join(''))}<div class="box"><p>${esc(p.bridge)}</p></div>${p.examples.map(x => LINE(x)).join('')}`, B('go', 'Practise it', 'go'), { back: 'grammar' });
   await press(); if (!alive(r)) return; start(id[0] === 'g' ? { ...taskOf(id, u.steps[0]), back: 'grammar' } : { run: r => practise(r, L), back: 'grammar' });
@@ -178,6 +179,7 @@ async function friends(r) {
   const L = level(); screen(`<h1>Who do you want to talk to?</h1>${WHO.map(w => item(w, CH(w, 'face'), NAME[w], esc(PERSON[w][1]))).join('')}`, '', [0, 1]); const who = await press(); if (!alive(r)) return; return talk(r, null, who);
 }
 const PAGE = {
+  async letters() { const r = page(); deep(); wait('One moment'); const L = await load('t13'); if (!alive(r)) return; screen(abc(L), '', { back: 'grammar' }); ownName(r, L); },
   async tables() {
     const r = page(); deep(); let k = 'der';
     for (; ;) {

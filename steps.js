@@ -3,10 +3,10 @@
 import { $, S, met, FIXRULES, addFixes, api, ask, artOf, audio, bare, cards, esc, known, load, mic, norm, one, play, recStart, save, say, score, shuffle, sleep, stamp, toast } from './core.js';
 import { ICON } from './icons.js';
 import { actor, alive, app, B, CH, closeSheet, DE, face, FIELD, fine, focusIn, G, gloss, item, lookup, ready, seenIn, KEYB, KEYS, LINE, NAME, out, P, press, screen, TELL, tile, verdict, wait } from './ui.js';
-import { byEar, dragGaps, drags, keyOf, line, owner, pairs, review, session, task, weakest, whyArt } from './engine.js';
+import { dragGaps, drags, keyOf, line, owner, pairs, review, session, task, weakest, whyArt } from './engine.js';
 import { said, stt } from './speech.js';
 import { C, has, lessonNow, level, low, pic, unit } from './course.js';
-import { practice, teach } from './teach.js';
+import { pack } from './teach.js';
 
 export const picture = (u, cls = '') => pic(u) ? `<img class="pic ${cls}" src="${pic(u)}" alt="">` : '';
 const sheetOpen = () => $('#sheet').classList.contains('on');
@@ -205,7 +205,7 @@ export const RUN = {
   async listen(r, L, u) { return scene(r, { lines: L.dialogue, img: pic(u), title: L.title_de, sub: L.goal, text: L.scene, roles: L.roles }); },
   async scene(r, L, u) { return scene(r, { lines: L.scene, img: pic(u), title: L.title_de, sub: L.title_en, text: L.intro }); },
   async words(r, L, u) { return learnWords(r, L, u.kind === 'l' ? u.n : u.id, low() ? 3 : 5); },
-  round, teach, practice,
+  round, pack,
   async pattern(r, L, u) {
     const p = L.pattern, s = L.sound, dg = L.gaps.filter((q, i) => L.gaps.findIndex(y => y.answer.toLowerCase() === q.answer.toLowerCase()) === i && q.text.length < 60).slice(0, 4), first = [...warm(L, u), ...(dg.length > 2 ? [dragGaps(dg)] : [])], n = L.gaps.length + 3 + first.length;
     screen(`<h1>${esc(p.title)}</h1>${TELL('dachs', p.explain.split(/(?<=[.?!]) (?=[A-ZÄÖÜ])/).map(x => `<p>${esc(x)}</p>`).join(''))}<div class="box"><p><b>You already know this.</b> ${esc(p.bridge)}</p></div>${p.examples.map(x => LINE(x)).join('')}`, B('go', 'Next', 'go'), [0, n]); await press(); if (!alive(r)) return;
@@ -214,13 +214,12 @@ export const RUN = {
     screen(`<h1>${esc(s.title)}</h1>${TELL('berta', `<p>${esc(s.tip)}</p>`, 'happy')}${s.examples.map((de, i) => LINE({ a: s.a[i], de, s: 'berta' })).join('')}`, B('go', 'Done', 'go'), [n - 1, n]); await press(); return alive(r) || undefined;
   },
   async build(r, L, u) {
-    const it = [...warm(L, u, 1), ...L.build.map(line)]; for (const b of [3, 6]) if (u.n > b) try { it.push(line(one((await load(String(u.n - b))).build))); } catch { } if (!alive(r)) return;
+    const it = [...warm(L, u), ...L.build.map(line)]; for (const b of [3, 6]) if (u.n > b) try { it.push(line(one((await load(String(u.n - b))).build))); } catch { } if (!alive(r)) return;
     const n = it.length, old = new Set([...L.dialogue, ...L.pattern.examples, ...L.gaps.map(q => ({ de: q.text.replace('___', q.answer) })), ...L.words.map(w => ({ de: w.ex_de }))].map(x => norm(x.de)));
     const see = [...L.chunks, ...(L.level[0] === 'A' ? L.build : [])].filter(x => !x.de.includes('...') && !old.has(norm(x.de)) && old.add(norm(x.de))).slice(0, 7);
     if (see.length) { screen(`<h1>Sentences worth keeping</h1><p class="soft">Listen and read. You build sentences like these next.</p>${see.map(x => LINE(x)).join('')}`, B('go', 'Build them', 'go'), [0, n + 1]); await press(); if (!alive(r)) return; seenIn(see.map(x => x.de).join(' ')); }
     return !!await session(r, it, { from: 1, all: n + 1 });
   },
-  async dictation(r, L, u) { return !!await session(r, [...warm(L, u, 1), ...L.dictation.map(q => byEar(q, L.dictation))]); },
   async speak(r, L) {
     stt.warm();
     const c = L.chunks.filter(c => !c.de.includes('...')).slice(0, low() ? 3 : 6), end = { de: L.speak.model, a: L.speak.a, en: L.speak.prompt, top: 'Your turn', s: L.cast?.A };
@@ -278,7 +277,7 @@ export const RUN = {
     const st = u.station, us = st.items.map(unit).filter(x => 'lpt'.includes(x.kind)); screen(`<div class="ctr">${CH('dachs', 'full', 'idle')}<h1 lang="de">Die Fahrkarten, bitte!</h1><p>Herr Dachs checks what you packed in ${esc(st.city)}. Ten short tasks, and nobody gets thrown off the train.</p></div>`, B('go', 'Show him', 'go'), { p: [0, 10], cls: 'mid' }); await press(); if (!alive(r)) return;
     const Ls = []; for (const x of us) Ls.push([x, await load(x.kind === 'l' ? x.n : x.id)]); if (!alive(r)) return;
     const pick = (f, n) => shuffle(Ls.flatMap(f)).slice(0, n), pool = Ls.flatMap(([, L]) => L.words);
-    const it = shuffle([...pick(([x, L]) => L.words.map((w, i) => ({ w, k: keyOf(w, `w:${x.kind === 'l' ? x.n : x.id}.${i}`) })), 5).map((x, i) => i < 2 ? { t: artOf(x.w.de) ? 'article' : 'pick', pool, ...x } : { ...task(x.w, x.k, pool) }), ...pick(([, L]) => L.gaps || [], 2).map(q => cloze(q, Ls.flatMap(([, L]) => L.gaps || []))), ...pick(([, L]) => L.build || [], 2).map(q => ({ t: 'order', q })), ...pick(([, L]) => L.dictation || [], 1).map(q => byEar(q, Ls.flatMap(([, L]) => L.dictation || [])))]).map(x => ({ ...x, again: false }));
+    const it = shuffle([...pick(([x, L]) => L.words.map((w, i) => ({ w, k: keyOf(w, `w:${x.kind === 'l' ? x.n : x.id}.${i}`) })), 5).map((x, i) => i < 2 ? { t: artOf(x.w.de) ? 'article' : 'pick', pool, ...x } : { ...task(x.w, x.k, pool) }), ...pick(([, L]) => L.gaps || [], 2).map(q => cloze(q, Ls.flatMap(([, L]) => L.gaps || []))), ...pick(([, L]) => L.build || [], 2).map(q => ({ t: 'order', q }))]).map(x => ({ ...x, again: false }));
     const s = await session(r, it); return s && { got: s.good, n: s.n };
   },
 
