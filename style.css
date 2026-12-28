@@ -359,3 +359,7 @@ mark{background:none;color:inherit;text-decoration:underline wavy 2px var(--hot)
 .setl.wide li:has(small:empty){grid-template-columns:2.4rem auto 1fr;column-gap:.4rem}.setl.wide li:has(small:empty) small{display:none}.setl.wide.play1 li.slot:has(small:empty){grid-template-columns:2.4rem 1fr}
 .nw{display:flex;gap:.8rem;align-items:flex-start;background:var(--face);border-radius:18px;padding:.7rem .85rem;margin:.6rem 0}.nw>img{width:3.6rem;height:3.6rem;flex:none;object-fit:contain}.nw>div{min-width:0;flex:1}.nw p{margin:0}.nw .w1{display:flex;align-items:center;gap:.6rem}.nw .w1 b{font-size:1.2rem}.nw .w1 small{display:block;color:var(--soft);font-size:1rem}.nw .ex{margin-top:.4rem;line-height:1.35}.nw .ex small{display:block;color:var(--soft);font-size:.95rem}.nw details{margin:.35rem 0 0}.nw .play{background:var(--bg)}.nw .play.now{background:var(--go)}
 .teach h2.nx{margin-top:1.4rem}
+/* a story to read, a conversation to answer */
+.rd:not(.en) .line .en{display:none}.rd .line{border-radius:12px;padding:.5rem .4rem;margin:0 -.4rem}.rd .line.on{background:var(--tint)}
+.mine small{display:block;font-size:.85rem;font-weight:500;opacity:.75}.tell.said .bub{padding:.6rem .8rem}
+.kb .tell.said .ch.full{display:none}.kb .tell.said .bub{margin-bottom:.3rem}.kb .tell.said .bub:before,.kb .tell.said .bub:after{display:none}.kb .mine{margin:.2rem 0 .3rem}.kb .mine small{display:inline}

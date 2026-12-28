@@ -163,8 +163,8 @@ export const X = {
     const t = put.map(j => words[j]).join(' '); return judge(r, q, t, 2, who);
   },
   /* translate by typing */
-  async write(r, p, { q }) {
-    const who = q.s || 'pieks'; screen(`<h2 class="ask">Write this in German</h2>${TELL(who, `<p class="big ${LONG(q.en)}">${esc(q.en)}</p>`)}${INPUT()}`, B('go', 'Check', 'go') + B('hint', 'Give me the words', 'quiet'), p); focusIn();
+  async write(r, p, { q }) { // said: the line of the other person in a conversation, q is the answer to it
+    const who = q.s || 'pieks', o = q.said; if (o) play(o.a, 1, o.s); screen(`<h2 class="ask">${o ? 'Answer in German' : 'Write this in German'}</h2>${o ? `${TELL(o.s, LINE(o), 'talk', 'said')}<p class="big mine ${LONG(q.en)}"><small>You say:</small> ${esc(q.en)}</p>` : TELL(who, `<p class="big ${LONG(q.en)}">${esc(q.en)}</p>`)}${INPUT()}`, B('go', 'Check', 'go') + B('hint', 'Give me the words', 'quiet'), p); focusIn();
     const a = await press(); if (!alive(r)) return; if (a === 'hint') return X.order(r, p, { q }); return judge(r, q, $('#in').value.trim(), 3, who);
   },
   /* a missing piece with typed answer. q: { text, answer, en, a, why, pick } */
@@ -177,6 +177,13 @@ export const X = {
     if (a !== 'why') return ok; const fineToo = await whyMine(r, { en: `${q.en} Fill the gap: ${q.text}`, de: full }, q.text.replace('___', t)); return alive(r) ? ok || fineToo : undefined;
   },
   /* a question with answers, first one is right. q: { q, a, de }, da: English question with German answers, pic: a picture above it */
+  /* a short story to read: every sentence can be heard, every word tapped, the English comes on demand */
+  async read(r, p, { story: y }) {
+    screen(`<h1 lang="de">${G(y.title_de)}</h1><p class="soft">${esc(y.title_en)}</p><div class="box rd">${y.lines.map(x => LINE(x)).join('')}</div>`, B('go', 'I have read it', 'go') + B('all', 'Read it to me', 'quiet') + B('en', 'Show the English', 'quiet'), p); let my = 0;
+    const tell = async () => { const me = ++my; for (const [i, x] of y.lines.entries()) { if (!alive(r) || me !== my) return; const l = app.querySelectorAll('.rd .line')[i]; if (!l) return; l.classList.add('on'); l.scrollIntoView({ block: 'nearest' }); await play(x.a, 1, x.s); l.classList.remove('on'); await sleep(250); } };
+    for (; ;) { const a = await press(); if (!alive(r)) { my++; return; } if (a === 'go') break; if (a === 'all') tell(); if (a === 'en') { const on = $('.rd').classList.toggle('en'); app.querySelector('[data-act=en]').textContent = on ? 'Hide the English' : 'Show the English'; } }
+    my++; audio.el.pause(); return true;
+  },
   async quiz(r, p, { q }) {
     const l = shuffle(q.a), good = l.indexOf(q.a[0]), de = q.de || q.da ? 'de' : 'en', hole = h => h.replace(/___([.,!?]*)/, (_, m) => GLUE(GAP, m)); screen(`<h2 class="ask${q.da ? ' qs' : ''}">${q.top || 'What happened?'}</h2>${q.pic ? `<img class="pic qp" src="img/${q.pic}" alt="">` : ''}${q.s ? TELL(q.s, q.de ? hole(DE(q.q, 'big', 'p')) : `<p class="big">${esc(q.q)}</p>`, 'think', q.full ? 'gapq' : '') : q.de ? DE(q.q, 'big', 'p') : `<p class="big">${esc(q.q)}</p>`}${q.strip ? STRIP(q.strip) : ''}${opts(l.map(t => q.de || q.da ? `<span>${G(t)}</span>` : `<span>${esc(t)}</span>`), '', de)}`, '', p);
     const got = +(await press()).slice(1); if (!alive(r)) return; paint(good, got); if (q.full && $('.gap')) $('.gap').outerHTML = `<b class="fill">${esc(q.q.startsWith('___') ? q.a[0][0].toUpperCase() + q.a[0].slice(1) : q.a[0])}</b>`; await verdict(got === good, { right: `<span lang="${de}">${esc(q.full || q.a[0])}</span>`, en: (q.full || q.da) && q.en, a: q.xa, who: q.s, why: `${got !== good && q.mean?.[l[got]] ? `You chose <b lang="de">${esc(l[got])}</b>${q.mean[l[got]] === l[got] ? '' : `: ${esc(q.mean[l[got]])}`}. ` : ''}${esc(q.why || '')}` }); return alive(r) ? got === good : undefined;

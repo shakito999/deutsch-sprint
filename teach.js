@@ -75,6 +75,8 @@ const MAKE = {
   fill: (L, x) => ({ t: 'cloze', q: L.gaps[pickOf(x.of)] }),
   type: (L, x, ws) => ({ t: 'type', ...ws[pickOf(x.of)] }),
   write: (L, x) => { const { why, ...q } = L.lines[pickOf(x.of)]; return { t: 'write', q }; }, // why explains a wrong order, not a typing slip
+  talk: (L, x) => x.of.map(([a, b]) => { const { why, ...q } = L.lines[b]; return { t: 'write', q: { ...q, said: L.lines[a] } }; }), // a conversation: the other person speaks, you type your answer
+  read: L => [{ t: 'read', story: L.story }, ...L.story.ask.map(y => ({ t: 'quiz', q: { top: 'What happened in the story?', de: 1, da: 1, q: y.q, en: y.en, a: y.a, why: y.why } }))],
   gaps: (L, x) => dragGaps(shuffle(x.of.map(i => L.gaps[i])), x.help, x.top)
 };
 /* a part with rules and no list of its own: pairs, sorting, sentences */
@@ -88,7 +90,7 @@ const make = (L, l) => { const ws = [...L.words.map((w, i) => ({ w, k: `w:${L.id
 const did = (id, s) => { S.done[`${id}.${s}`] = stamp({}); };
 /* one lesson. LS: the data of its parts, u.steps: one step for each part, st: where to begin. A part counts when its quick exercises are done, the last one when everything was typed */
 export async function pack(r, LS, u, st) {
-  const from = Math.max(0, u.steps.indexOf(st)), end = `${u.id}.end`, l = LS.slice(from), typed = LS.flatMap(L => make(L, L.end)).sort((a, b) => (a.t === 'write') - (b.t === 'write') || (a.q?.de.length || 0) - (b.q?.de.length || 0)); // words first, then sentences from short to long
+  const from = Math.max(0, u.steps.indexOf(st)), end = `${u.id}.end`, l = LS.slice(from), typed = LS.flatMap(L => make(L, L.end)).sort((a, b) => !!a.q?.said - !!b.q?.said || (a.q?.said ? 0 : (a.t === 'write') - (b.t === 'write') || (a.q?.de.length || 0) - (b.q?.de.length || 0))); // words first, then sentences from short to long, a conversation last and in its order
   const parts = l.map(L => ({ L, sc: screensOf(L), tap: make(L, L.practice) })), all = parts.reduce((n, x) => n + x.sc.length + x.tap.length, typed.length); let pos = 0;
   if (S.done[end]?.n && l.length === 1) pos = all - typed.length; // stopped before the typing: go on there
   else for (const [i, { L, sc, tap }] of parts.entries()) {
@@ -108,7 +110,7 @@ export async function pack(r, LS, u, st) {
 }
 /* you know it already: a few words and sentences to type. Four of five right, and the lesson is done */
 async function known(r, l) {
-  const it = l.flatMap(L => { const e = make(L, L.end), w = e.filter(x => x.t === 'write'), y = e.filter(x => x.t === 'type'); return w.length ? [y[0], w[0], ...(w.length > 1 ? [w.at(-1)] : [])] : y.slice(0, 3); }).map(x => ({ ...x, again: false }));
+  const it = l.flatMap(L => { const e = make(L, L.end), w = e.filter(x => x.t === 'write' && !x.q.said), y = e.filter(x => x.t === 'type'); return w.length ? [y[0], w[0], ...(w.length > 1 ? [w.at(-1)] : [])] : y.slice(0, 3); }).map(x => ({ ...x, again: false }));
   const s = await session(r, it, { graded: false }); if (!s) return;
   if (s.good / s.n >= .8) { for (const L of l) { L.words.forEach((w, i) => { const k = `w:${L.id}.${i}`; meet(k, 1); grade(k, true); }); did(L.id, 'teach'); did(L.id, 'practice'); } save(); return { say: `${s.good} of ${s.n} right. You know this one, so its words only come back in your reviews.` }; }
   screen(`<div class="ctr">${CH('pieks', 'bust', 'happy')}<h1>${s.good} of ${s.n} right</h1><p>Something here is still new for you, so take the lesson. It is short.</p></div>`, B('go', 'Start the lesson', 'go'), { cls: 'mid' }); await press(); return alive(r) ? false : undefined;
